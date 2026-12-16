@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+workspace/
+*.log
+.DS_Store
+.vscode/
+.idea/
+eve-agent/node_modules/
+eve-agent/.eve/

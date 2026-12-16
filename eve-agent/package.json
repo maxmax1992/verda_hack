@@ -1,0 +1,14 @@
+{
+  "name": "founder-house-eve-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx eve dev --port 3030",
+    "deploy": "npx eve deploy"
+  },
+  "dependencies": {
+    "eve": "latest",
+    "zod": "^3.24.2"
+  }
+}

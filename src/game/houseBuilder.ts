@@ -1,0 +1,437 @@
+import * as THREE from "three";
+import { BOARD_POSITION, DESK_SLOTS, HOUSE_BOUNDS } from "../../shared/houseLayout";
+import {
+  createKanbanBoardTexture,
+  createMonitorTexture,
+  createOakFloorTexture,
+  createPlasterWallTexture,
+  createRugTexture,
+} from "./textures";
+
+export interface BuiltHouse {
+  boardMesh: THREE.Mesh;
+  monitorScreens: Map<number, THREE.Mesh>;
+  interactables: THREE.Object3D[];
+}
+
+export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
+  const interactables: THREE.Object3D[] = [];
+  const monitorScreens = new Map<number, THREE.Mesh>();
+
+  // 1. Golden-hour twilight sky & subtle atmosphere
+  scene.background = new THREE.Color("#d9c8b4");
+  scene.fog = new THREE.FogExp2("#d6c4ae", 0.011);
+
+  // Lighting: Warm architectural daylight + subtle ceiling fills
+  const hemi = new THREE.HemisphereLight("#fff6e8", "#5b4a3e", 1.15);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight("#ffe6c2", 1.75);
+  sun.position.set(10, 18, -16);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -16;
+  sun.shadow.camera.right = 16;
+  sun.shadow.camera.top = 14;
+  sun.shadow.camera.bottom = -14;
+  sun.shadow.camera.near = 2;
+  sun.shadow.camera.far = 48;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  // Warm interior pendant fill lights
+  const interiorLights: Array<[number, number, number, number]> = [
+    [0, 3.2, -1.0, 1.3], // illuminating the Kanban board
+    [-8.2, 3.2, 0.5, 0.95], // Engineering studio
+    [8.2, 3.2, 0.5, 0.95], // Product & conference wing
+    [0, 3.2, 5.2, 0.85], // Entry lounge
+  ];
+  for (const [lx, ly, lz, intensity] of interiorLights) {
+    const pt = new THREE.PointLight("#ffe9c9", intensity, 16, 1.6);
+    pt.position.set(lx, ly, lz);
+    scene.add(pt);
+  }
+
+  // Materials
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: createOakFloorTexture(),
+    roughness: 0.62,
+    metalness: 0.04,
+  });
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: createPlasterWallTexture(),
+    roughness: 0.88,
+    metalness: 0.02,
+  });
+  const darkWoodMat = new THREE.MeshStandardMaterial({
+    color: "#4a3324",
+    roughness: 0.55,
+    metalness: 0.06,
+  });
+  const walnutMat = new THREE.MeshStandardMaterial({
+    color: "#6b472d",
+    roughness: 0.48,
+    metalness: 0.06,
+  });
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: "#232933",
+    roughness: 0.35,
+    metalness: 0.72,
+  });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: "#c9a059",
+    roughness: 0.28,
+    metalness: 0.82,
+  });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: "#d9eef5",
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.08,
+    metalness: 0.05,
+    transmission: 0.35,
+  });
+  const ceilingMat = new THREE.MeshStandardMaterial({
+    color: "#f4efe7",
+    roughness: 0.92,
+  });
+
+  // 2. Floor & Ceiling
+  const houseW = HOUSE_BOUNDS.maxX - HOUSE_BOUNDS.minX;
+  const houseD = HOUSE_BOUNDS.maxZ - HOUSE_BOUNDS.minZ;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(houseW, houseD), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(houseW, houseD), ceilingMat);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.y = HOUSE_BOUNDS.ceilingY;
+  scene.add(ceiling);
+
+  // Exposed cedar ceiling beams
+  for (let z = -7; z <= 7; z += 3.5) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(houseW - 0.2, 0.22, 0.18), darkWoodMat);
+    beam.position.set(0, HOUSE_BOUNDS.ceilingY - 0.11, z);
+    beam.castShadow = true;
+    scene.add(beam);
+  }
+
+  // Hanging brass pendant lamps
+  const pendantPositions: Array<[number, number]> = [
+    [-1.4, -1.6],
+    [1.4, -1.6],
+    [-8.0, -3.4],
+    [-8.0, 2.2],
+    [8.4, -5.2],
+    [8.4, 2.6],
+    [-2.8, 5.8],
+    [2.8, 5.8],
+  ];
+  for (const [px, pz] of pendantPositions) {
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8), steelMat);
+    rod.position.set(px, HOUSE_BOUNDS.ceilingY - 0.28, pz);
+    scene.add(rod);
+
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 18, 1, true), brassMat);
+    shade.position.set(px, HOUSE_BOUNDS.ceilingY - 0.58, pz);
+    scene.add(shade);
+
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 12, 12),
+      new THREE.MeshBasicMaterial({ color: "#fff2cc" })
+    );
+    bulb.position.set(px, HOUSE_BOUNDS.ceilingY - 0.64, pz);
+    scene.add(bulb);
+  }
+
+  // 3. Outer Walls & Panoramic North Glass Curtain Wall
+  const H = HOUSE_BOUNDS.ceilingY;
+  // South wall with grand oak entrance door
+  const addBox = (
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    mat: THREE.Material,
+    castShadow = true
+  ) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  };
+
+  // South wall (solid + front door trim)
+  addBox(houseW + 0.3, H, 0.28, 0, H / 2, 9.0, wallMat);
+  // Front door frame & oak double doors
+  addBox(2.2, 2.65, 0.34, 0, 1.325, 8.95, darkWoodMat);
+  addBox(0.95, 2.48, 0.36, -0.5, 1.24, 8.94, walnutMat);
+  addBox(0.95, 2.48, 0.36, 0.5, 1.24, 8.94, walnutMat);
+  addBox(0.05, 0.42, 0.42, -0.1, 1.15, 8.92, brassMat, false);
+  addBox(0.05, 0.42, 0.42, 0.1, 1.15, 8.92, brassMat, false);
+
+  // West & East walls with large recessed windows
+  addBox(0.28, H, 5.2, -12.0, H / 2, -6.4, wallMat);
+  addBox(0.28, H, 6.2, -12.0, H / 2, 5.9, wallMat);
+  addBox(0.28, 0.85, 6.6, -12.0, 0.425, -0.5, wallMat);
+  addBox(0.28, 0.55, 6.6, -12.0, H - 0.275, -0.5, wallMat);
+  addBox(0.08, H - 1.4, 6.6, -12.0, 2.05, -0.5, glassMat, false);
+
+  addBox(0.28, H, 5.2, 12.0, H / 2, -6.4, wallMat);
+  addBox(0.28, H, 6.2, 12.0, H / 2, 5.9, wallMat);
+  addBox(0.28, 0.85, 6.6, 12.0, 0.425, -0.5, wallMat);
+  addBox(0.28, 0.55, 6.6, 12.0, H - 0.275, -0.5, wallMat);
+  addBox(0.08, H - 1.4, 6.6, 12.0, 2.05, -0.5, glassMat, false);
+
+  // North panoramic glass wall + architectural black steel mullions
+  addBox(houseW + 0.3, 0.32, 0.3, 0, 0.16, -9.0, steelMat);
+  addBox(houseW + 0.3, 0.35, 0.3, 0, H - 0.175, -9.0, steelMat);
+  addBox(houseW, H - 0.67, 0.08, 0, H / 2, -9.0, glassMat, false);
+  for (let mx = -12; mx <= 12; mx += 3) {
+    addBox(0.14, H, 0.22, mx, H / 2, -9.0, steelMat);
+  }
+
+  // 4. Exterior Courtyard Deck, Garden Trees & Horizon Skyline (visible through panoramic glass!)
+  const lawn = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, 140),
+    new THREE.MeshStandardMaterial({ color: "#556b4d", roughness: 0.95 })
+  );
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.y = -0.08;
+  scene.add(lawn);
+
+  const deck = addBox(28, 0.12, 8.0, 0, -0.04, -13.1, darkWoodMat, false);
+  deck.receiveShadow = true;
+
+  // Stylized courtyard cypress/olive trees outside the windows
+  const trunkMat = new THREE.MeshStandardMaterial({ color: "#5b4230", roughness: 0.9 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: "#3d6245", roughness: 0.85 });
+  const treeCoords: Array<[number, number, number]> = [
+    [-11, -14.5, 1.3],
+    [-6.5, -16.8, 1.6],
+    [0.5, -17.5, 1.4],
+    [7.2, -16.2, 1.5],
+    [12.5, -14.0, 1.25],
+    [-16.5, -2.0, 1.35],
+    [16.5, -1.5, 1.4],
+  ];
+  for (const [tx, tz, sc] of treeCoords) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.25 * sc, 2.2 * sc, 8), trunkMat);
+    trunk.position.set(tx, 1.1 * sc, tz);
+    scene.add(trunk);
+    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(1.45 * sc, 1), leafMat);
+    canopy.position.set(tx, 2.9 * sc, tz);
+    scene.add(canopy);
+  }
+
+  // Distant warm sunset architectural silhouettes
+  const skylineMat = new THREE.MeshStandardMaterial({ color: "#8c817c", roughness: 0.9 });
+  const buildings: Array<[number, number, number, number, number]> = [
+    [-26, -42, 7, 14, 7],
+    [-15, -46, 9, 20, 8],
+    [-3, -48, 8, 16, 7],
+    [11, -44, 10, 22, 8],
+    [24, -40, 8, 13, 7],
+  ];
+  for (const [bx, bz, bw, bh, bd] of buildings) {
+    addBox(bw, bh, bd, bx, bh / 2 - 0.1, bz, skylineMat, false);
+  }
+
+  // 5. Interior Glass-and-Steel Partitions (matching HOUSE_COLLIDERS doorways!)
+  const addGlassPartition = (x: number, zMin: number, zMax: number) => {
+    const len = zMax - zMin;
+    const cz = (zMin + zMax) / 2;
+    addBox(0.14, 0.18, len, x, 0.09, cz, steelMat);
+    addBox(0.14, 0.18, len, x, H - 0.09, cz, steelMat);
+    addBox(0.14, H, 0.12, x, H / 2, zMin + 0.06, steelMat);
+    addBox(0.14, H, 0.12, x, H / 2, zMax - 0.06, steelMat);
+    addBox(0.06, H - 0.36, len - 0.12, x, H / 2, cz, glassMat, false);
+  };
+
+  for (const px of [-5.2, 5.2]) {
+    addGlassPartition(px, -9.0, -5.0);
+    addGlassPartition(px, -2.0, 1.4);
+    addGlassPartition(px, 4.4, 9.0);
+    // Doorway transom beams
+    addBox(0.14, 0.4, 3.0, px, H - 0.2, -3.5, steelMat);
+    addBox(0.14, 0.4, 3.0, px, H - 0.2, 2.9, steelMat);
+  }
+
+  // 6. Central Kanban Board Feature Wall + 3D Whiteboard
+  addBox(5.8, 3.1, 0.26, 0, 1.55, -3.41, darkWoodMat);
+  // Subtle brass frame around board
+  addBox(BOARD_POSITION.width + 0.18, BOARD_POSITION.height + 0.18, 0.06, BOARD_POSITION.x, BOARD_POSITION.y, BOARD_POSITION.z - 0.04, steelMat);
+  // Marker tray along bottom of board
+  addBox(BOARD_POSITION.width, 0.07, 0.18, BOARD_POSITION.x, BOARD_POSITION.y - BOARD_POSITION.height / 2 - 0.05, BOARD_POSITION.z + 0.06, brassMat);
+
+  const boardTex = createKanbanBoardTexture();
+  const boardMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(BOARD_POSITION.width, BOARD_POSITION.height),
+    new THREE.MeshStandardMaterial({
+      map: boardTex,
+      roughness: 0.32,
+      metalness: 0.05,
+    })
+  );
+  boardMesh.position.set(BOARD_POSITION.x, BOARD_POSITION.y, BOARD_POSITION.z);
+  boardMesh.userData = { interactable: { kind: "board", label: "Kanban Board — Write & Organize Post-its" } };
+  scene.add(boardMesh);
+  interactables.push(boardMesh);
+
+  // 7. CEO Executive Nook (North-Center behind Board Wall)
+  const ceoRug = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.4), new THREE.MeshStandardMaterial({ map: createRugTexture("#2f6f6d"), roughness: 0.92 }));
+  ceoRug.rotation.x = -Math.PI / 2;
+  ceoRug.position.set(0, 0.01, -6.6);
+  ceoRug.receiveShadow = true;
+  scene.add(ceoRug);
+
+  // Executive Walnut Desk
+  addBox(2.6, 0.09, 0.9, 0, 0.78, -6.62, walnutMat);
+  addBox(0.12, 0.74, 0.82, -1.16, 0.37, -6.62, steelMat);
+  addBox(0.12, 0.74, 0.82, 1.16, 0.37, -6.62, steelMat);
+  // Executive laptop
+  addBox(0.42, 0.02, 0.28, 0, 0.835, -6.58, steelMat);
+  const ceoScreen = addBox(0.42, 0.26, 0.02, 0, 0.96, -6.71, steelMat);
+  ceoScreen.rotation.x = -0.18;
+
+  // 8. Conference Table (North-East)
+  addBox(3.0, 0.08, 1.5, 8.7, 0.76, -5.4, walnutMat);
+  addBox(0.14, 0.74, 0.14, 7.5, 0.37, -6.0, steelMat);
+  addBox(0.14, 0.74, 0.14, 9.9, 0.37, -6.0, steelMat);
+  addBox(0.14, 0.74, 0.14, 7.5, 0.37, -4.8, steelMat);
+  addBox(0.14, 0.74, 0.14, 9.9, 0.37, -4.8, steelMat);
+
+  // 9. Founder Lounge (South-East) + Espresso Bar (South-West)
+  const loungeRug = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.8, 3.6),
+    new THREE.MeshStandardMaterial({ map: createRugTexture("#c85a32"), roughness: 0.95 })
+  );
+  loungeRug.rotation.x = -Math.PI / 2;
+  loungeRug.position.set(3.2, 0.01, 6.0);
+  loungeRug.receiveShadow = true;
+  scene.add(loungeRug);
+
+  const sofaMat = new THREE.MeshStandardMaterial({ color: "#3d5258", roughness: 0.86 });
+  addBox(2.2, 0.38, 0.95, 3.2, 0.24, 6.92, sofaMat);
+  addBox(2.2, 0.56, 0.22, 3.2, 0.62, 7.3, sofaMat);
+  addBox(0.22, 0.48, 0.95, 2.2, 0.46, 6.92, sofaMat);
+  addBox(0.22, 0.48, 0.95, 4.2, 0.46, 6.92, sofaMat);
+  // Coffee table
+  addBox(1.35, 0.07, 0.66, 3.2, 0.42, 5.5, walnutMat);
+  addBox(0.06, 0.4, 0.06, 2.65, 0.2, 5.26, steelMat);
+  addBox(0.06, 0.4, 0.06, 3.75, 0.2, 5.26, steelMat);
+  addBox(0.06, 0.4, 0.06, 2.65, 0.2, 5.74, steelMat);
+  addBox(0.06, 0.4, 0.06, 3.75, 0.2, 5.74, steelMat);
+
+  // Espresso Bar counter
+  addBox(2.2, 1.0, 0.85, -3.15, 0.5, 7.88, darkWoodMat);
+  addBox(2.3, 0.07, 0.95, -3.15, 1.02, 7.88, new THREE.MeshStandardMaterial({ color: "#f1ede4", roughness: 0.3 }));
+  // Espresso machine
+  addBox(0.45, 0.42, 0.36, -3.55, 1.26, 7.95, steelMat);
+  addBox(0.42, 0.08, 0.14, -3.55, 1.44, 7.82, brassMat);
+
+  // 10. Potted Fiddle-Leaf Fig Planters
+  const potMat = new THREE.MeshStandardMaterial({ color: "#b76747", roughness: 0.82 });
+  const plantLeafMat = new THREE.MeshStandardMaterial({ color: "#326342", roughness: 0.72 });
+  const planters: Array<[number, number]> = [
+    [-4.4, -8.3],
+    [4.4, -8.3],
+    [-11.3, -8.3],
+    [11.3, -8.3],
+  ];
+  for (const [px, pz] of planters) {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.52, 12), potMat);
+    pot.position.set(px, 0.26, pz);
+    pot.castShadow = true;
+    scene.add(pot);
+
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.95, 8), trunkMat);
+    stem.position.set(px, 0.82, pz);
+    scene.add(stem);
+
+    for (let k = 0; k < 5; k++) {
+      const ang = (k / 5) * Math.PI * 2;
+      const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), plantLeafMat);
+      puff.position.set(px + Math.cos(ang) * 0.18, 1.28 + (k % 2) * 0.22, pz + Math.sin(ang) * 0.18);
+      puff.castShadow = true;
+      scene.add(puff);
+    }
+  }
+
+  // 11. Employee Workstations (Desks, Chairs, Dual Monitors)
+  const chairMat = new THREE.MeshStandardMaterial({ color: "#28313c", roughness: 0.72 });
+  const idleMonitorTex = createMonitorTexture(false);
+
+  for (const slot of DESK_SLOTS) {
+    const group = new THREE.Group();
+    group.position.set(slot.deskCenter.x, 0, slot.deskCenter.z);
+    group.rotation.y = slot.facingYaw;
+
+    // Tabletop (local X is width 1.75m, local Z is depth 0.88m; -Z is front facing)
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.07, 0.88), walnutMat);
+    top.position.set(0, 0.74, 0);
+    top.castShadow = true;
+    top.receiveShadow = true;
+    group.add(top);
+
+    // Steel legs
+    for (const lx of [-0.78, 0.78]) {
+      for (const lz of [-0.36, 0.36]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.06), steelMat);
+        leg.position.set(lx, 0.36, lz);
+        leg.castShadow = true;
+        group.add(leg);
+      }
+    }
+
+    // Monitor stand + glowing wide display facing toward the employee seat (local -Z)
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.08), steelMat);
+    stand.position.set(0, 0.88, 0.18);
+    group.add(stand);
+
+    const bezel = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.48, 0.04), steelMat);
+    bezel.position.set(0, 1.1, 0.18);
+    bezel.castShadow = true;
+    bezel.userData = { interactable: { kind: "desk", deskIndex: slot.index, label: `${slot.label} Monitor` } };
+    group.add(bezel);
+    interactables.push(bezel);
+
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.8, 0.42),
+      new THREE.MeshBasicMaterial({ map: idleMonitorTex })
+    );
+    screen.position.set(0, 1.1, 0.158);
+    screen.rotation.y = Math.PI;
+    group.add(screen);
+    monitorScreens.set(slot.index, screen);
+
+    // Keyboard & mouse
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.02, 0.14), steelMat);
+    kb.position.set(-0.05, 0.785, -0.14);
+    group.add(kb);
+
+    // Desk chair positioned at seat offset (local -Z)
+    const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.48), chairMat);
+    chairSeat.position.set(0, 0.46, -0.95);
+    chairSeat.castShadow = true;
+    group.add(chairSeat);
+
+    const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.52, 0.07), chairMat);
+    chairBack.position.set(0, 0.74, -1.18);
+    chairBack.castShadow = true;
+    group.add(chairBack);
+
+    const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.24, 0.44, 8), steelMat);
+    chairBase.position.set(0, 0.22, -0.95);
+    group.add(chairBase);
+
+    scene.add(group);
+  }
+
+  return { boardMesh, monitorScreens, interactables };
+}
