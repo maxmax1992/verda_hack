@@ -273,12 +273,12 @@ function drawVerdaEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
   ctx.translate(cx, cy);
 
   // Subtle architectural circular badge backdrop
-  ctx.fillStyle = "rgba(6, 36, 23, 0.45)";
+  ctx.fillStyle = "rgba(6, 36, 23, 0.48)";
   ctx.beginPath();
   ctx.arc(0, 0, size * 0.56, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = "rgba(94, 247, 168, 0.42)";
+  ctx.strokeStyle = "rgba(94, 247, 168, 0.48)";
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(0, 0, size * 0.56, 0, Math.PI * 2);
@@ -287,30 +287,20 @@ function drawVerdaEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
   // Left vibrant Verda mint blade of geometric V
   ctx.fillStyle = "#5ef7a8";
   ctx.beginPath();
-  ctx.moveTo(-size * 0.36, -size * 0.3);
-  ctx.lineTo(-size * 0.14, -size * 0.3);
+  ctx.moveTo(-size * 0.35, -size * 0.28);
+  ctx.lineTo(-size * 0.13, -size * 0.28);
   ctx.lineTo(size * 0.04, size * 0.32);
   ctx.lineTo(-size * 0.1, size * 0.32);
   ctx.closePath();
   ctx.fill();
 
-  // Right crisp white blade of geometric V (interlocking angled notch)
+  // Right crisp white blade of geometric V (clean architectural notch)
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
-  ctx.moveTo(size * 0.15, -size * 0.3);
-  ctx.lineTo(size * 0.37, -size * 0.3);
-  ctx.lineTo(size * 0.1, size * 0.32);
-  ctx.lineTo(-size * 0.02, size * 0.04);
-  ctx.closePath();
-  ctx.fill();
-
-  // Energetic green apex diamond spark at top center
-  ctx.fillStyle = "#5ef7a8";
-  ctx.beginPath();
-  ctx.moveTo(0, -size * 0.34);
-  ctx.lineTo(size * 0.075, -size * 0.22);
-  ctx.lineTo(0, -size * 0.1);
-  ctx.lineTo(-size * 0.075, -size * 0.22);
+  ctx.moveTo(size * 0.14, -size * 0.28);
+  ctx.lineTo(size * 0.36, -size * 0.28);
+  ctx.lineTo(size * 0.11, size * 0.32);
+  ctx.lineTo(-size * 0.01, size * 0.05);
   ctx.closePath();
   ctx.fill();
 
@@ -321,33 +311,26 @@ function drawOpenAIRosette(ctx: CanvasRenderingContext2D, cx: number, cy: number
   ctx.save();
   ctx.translate(cx, cy);
 
-  // Exact 6-fold rotational interlocking loop construction around a central regular hexagon
-  const r = outerRadius / 2.74;
-  const h = 0.72 * r;
+  // Canonical 6-fold OpenAI blossom: 6 tangent-continuous rounded loops woven around a regular hexagon.
+  // Each strand runs straight from inner hex vertex (-h/2, -a) along y = -a to tangent point (xt, -a),
+  // curves 240 deg CCW around circle (xt, -a - r) of radius r = L / sqrt(3) so it lands tangentially
+  // on the adjacent ray (rotated -60 deg), then bridges straight down that ray to the neighboring lobe.
+  const unitOuter = 3.056;
+  const h = outerRadius / unitOuter;
   const a = (h * Math.sqrt(3)) / 2;
-  const xt = h * 0.5;
+  const L = 1.66 * h;
+  const r = L / Math.sqrt(3);
+  const xt = -h / 2 + L;
   const c0x = xt;
   const c0y = -(a + r);
 
-  // Compute exact outer intersection angle between circle C0 and adjacent circle C5 (-60 deg)
-  const ang = -Math.PI / 3;
-  const c5x = c0x * Math.cos(ang) - c0y * Math.sin(ang);
-  const c5y = c0x * Math.sin(ang) + c0y * Math.cos(ang);
-  const dx = c5x - c0x;
-  const dy = c5y - c0y;
-  const dist = Math.hypot(dx, dy);
-  const dirToC5 = Math.atan2(dy, dx);
-  const delta = Math.acos(Math.min(1, dist / (2 * r)));
-
-  // Pick the intersection farther from origin (outer lobe seam)
-  const a1 = dirToC5 + delta;
-  const a2 = dirToC5 - delta;
-  const r1 = Math.hypot(c0x + r * Math.cos(a1), c0y + r * Math.sin(a1));
-  const r2 = Math.hypot(c0x + r * Math.cos(a2), c0y + r * Math.sin(a2));
-  const endAngle = r1 > r2 ? a1 : a2;
+  // Target point on adjacent ray (-60 deg from (-h/2, -a)) where neighboring lobe C5 begins curving
+  const joinS = L - h;
+  const joinX = -h / 2 + 0.5 * joinS;
+  const joinY = -a - (Math.sqrt(3) / 2) * joinS;
 
   ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = Math.max(9, outerRadius * 0.135);
+  ctx.lineWidth = Math.max(10, outerRadius * 0.14);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
@@ -357,7 +340,8 @@ function drawOpenAIRosette(ctx: CanvasRenderingContext2D, cx: number, cy: number
     ctx.beginPath();
     ctx.moveTo(-h / 2, -a);
     ctx.lineTo(xt, -a);
-    ctx.arc(c0x, c0y, r, Math.PI / 2, endAngle, true);
+    ctx.arc(c0x, c0y, r, Math.PI / 2, (-5 * Math.PI) / 6, true);
+    ctx.lineTo(joinX, joinY);
     ctx.stroke();
     ctx.restore();
   }
