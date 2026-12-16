@@ -171,7 +171,9 @@ export function buildHouseColliders(): AABB[] {
     // Espresso bar (South-West entry nook)
     { id: "espresso-bar", minX: -4.3, maxX: -2.0, minZ: 7.4, maxZ: 8.35, height: 1.05, kind: "furniture" },
 
-    // Architectural indoor planters (corners, out of main walkways)
+    // Planters beside the task board and in the office corners
+    { id: "board-plant-left", minX: -2.93, maxX: -2.37, minZ: -3.23, maxZ: -2.67, height: 1.7, kind: "planter" },
+    { id: "board-plant-right", minX: 2.37, maxX: 2.93, minZ: -3.23, maxZ: -2.67, height: 1.7, kind: "planter" },
     { id: "planter-nw", minX: -4.75, maxX: -4.05, minZ: -8.65, maxZ: -7.95, height: 1.6, kind: "planter" },
     { id: "planter-ne", minX: 4.05, maxX: 4.75, minZ: -8.65, maxZ: -7.95, height: 1.6, kind: "planter" },
     { id: "planter-sw", minX: -11.65, maxX: -10.95, minZ: -8.65, maxZ: -7.95, height: 1.6, kind: "planter" },

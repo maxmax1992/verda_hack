@@ -33,7 +33,7 @@ export class Kanban3D {
     for (const [id, vis] of this.visuals) {
       if (!activeIds.has(id)) {
         this.group.remove(vis.mesh);
-        const mat = vis.mesh.material as THREE.MeshStandardMaterial;
+        const mat = vis.mesh.material as THREE.MeshBasicMaterial;
         mat.map?.dispose();
         mat.dispose();
         this.visuals.delete(id);
@@ -75,10 +75,9 @@ export class Kanban3D {
         let vis = this.visuals.get(task.id);
         if (!vis) {
           const tex = createStickyNoteTexture(task, assigneeName);
-          const mat = new THREE.MeshStandardMaterial({
+          const mat = new THREE.MeshBasicMaterial({
             map: tex,
-            roughness: 0.76,
-            metalness: 0.02,
+            toneMapped: false,
           });
           const mesh = new THREE.Mesh(this.noteGeo, mat);
           const tilt = (((task.id.charCodeAt(task.id.length - 1) % 7) - 3) / 3) * 0.055;
@@ -98,7 +97,7 @@ export class Kanban3D {
         } else {
           vis.targetPos.set(x, y, z);
           if (vis.signature !== signature) {
-            const mat = vis.mesh.material as THREE.MeshStandardMaterial;
+            const mat = vis.mesh.material as THREE.MeshBasicMaterial;
             mat.map?.dispose();
             mat.map = createStickyNoteTexture(task, assigneeName);
             mat.needsUpdate = true;
@@ -126,7 +125,7 @@ export class Kanban3D {
 
   dispose() {
     for (const vis of this.visuals.values()) {
-      const mat = vis.mesh.material as THREE.MeshStandardMaterial;
+      const mat = vis.mesh.material as THREE.MeshBasicMaterial;
       mat.map?.dispose();
       mat.dispose();
     }

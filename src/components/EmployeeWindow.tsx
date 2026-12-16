@@ -119,7 +119,7 @@ export function EmployeeWindow({ employee, employees, tasks, onClose }: Employee
                 <span className="provider-pill">{currentTask.status.replace("_", " ")}</span>
               </div>
               {currentTask.description && (
-                <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>{currentTask.description}</div>
+                <div style={{ fontSize: 14, color: "var(--ink-muted)" }}>{currentTask.description}</div>
               )}
             </div>
           )}
@@ -184,9 +184,9 @@ export function EmployeeWindow({ employee, employees, tasks, onClose }: Employee
           {tab === "files" && (
             <div className="grid-2" style={{ gridTemplateColumns: "240px 1fr" }}>
               <div className="card">
-                <strong style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>workspace/</strong>
+                <strong style={{ fontSize: 14, fontFamily: "var(--font-mono)" }}>workspace/</strong>
                 {employee.artifacts.length === 0 ? (
-                  <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                  <div style={{ fontSize: 14, color: "var(--ink-muted)" }}>
                     No artifacts written yet. Assign a Post-it note to generate real files here.
                   </div>
                 ) : (

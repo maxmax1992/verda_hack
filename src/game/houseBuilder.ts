@@ -3,6 +3,7 @@ import { BOARD_POSITION, DESK_SLOTS, HOUSE_BOUNDS } from "../../shared/houseLayo
 import {
   createKanbanBoardTexture,
   createMonitorTexture,
+  createLobbyRugTexture,
   createOakFloorTexture,
   createPlasterWallTexture,
   createRugTexture,
@@ -18,16 +19,16 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
   const interactables: THREE.Object3D[] = [];
   const monitorScreens = new Map<number, THREE.Mesh>();
 
-  // 1. Golden-hour twilight sky & subtle atmosphere
-  scene.background = new THREE.Color("#d9c8b4");
-  scene.fog = new THREE.FogExp2("#d6c4ae", 0.011);
+  // 1. Daylight sky & subtle atmosphere
+  scene.background = new THREE.Color("#80dfff");
+  scene.fog = new THREE.FogExp2("#b2dafc", 0.023);
 
   // Lighting: Warm architectural daylight + subtle ceiling fills
-  const hemi = new THREE.HemisphereLight("#fff6e8", "#5b4a3e", 1.15);
+  const hemi = new THREE.HemisphereLight("#fff9ec", "#b3bcea", 2.0);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight("#ffe6c2", 1.75);
-  sun.position.set(10, 18, -16);
+  const sun = new THREE.DirectionalLight("#ffe4ac", 2.35);
+  sun.position.set(12, 17, -8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -16;
@@ -64,35 +65,35 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
     metalness: 0.02,
   });
   const darkWoodMat = new THREE.MeshStandardMaterial({
-    color: "#4a3324",
+    color: "#343052",
     roughness: 0.55,
     metalness: 0.06,
   });
   const walnutMat = new THREE.MeshStandardMaterial({
-    color: "#6b472d",
+    color: "#a45432",
     roughness: 0.48,
     metalness: 0.06,
   });
   const steelMat = new THREE.MeshStandardMaterial({
-    color: "#232933",
+    color: "#293252",
     roughness: 0.35,
-    metalness: 0.72,
+    metalness: 0.24,
   });
   const brassMat = new THREE.MeshStandardMaterial({
-    color: "#c9a059",
+    color: "#ffad25",
     roughness: 0.28,
-    metalness: 0.82,
+    metalness: 0.15,
   });
   const glassMat = new THREE.MeshPhysicalMaterial({
     color: "#d9eef5",
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.12,
     roughness: 0.08,
     metalness: 0.05,
-    transmission: 0.35,
+    depthWrite: false,
   });
   const ceilingMat = new THREE.MeshStandardMaterial({
-    color: "#f4efe7",
+    color: "#f7eee2",
     roughness: 0.92,
   });
 
@@ -109,7 +110,7 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
   ceiling.position.y = HOUSE_BOUNDS.ceilingY;
   scene.add(ceiling);
 
-  // Exposed cedar ceiling beams
+  // Painted ceiling beams
   for (let z = -7; z <= 7; z += 3.5) {
     const beam = new THREE.Mesh(new THREE.BoxGeometry(houseW - 0.2, 0.22, 0.18), darkWoodMat);
     beam.position.set(0, HOUSE_BOUNDS.ceilingY - 0.11, z);
@@ -133,12 +134,12 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
     rod.position.set(px, HOUSE_BOUNDS.ceilingY - 0.28, pz);
     scene.add(rod);
 
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.16, 18, 1, true), brassMat);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.24, 12, 1, true), brassMat);
     shade.position.set(px, HOUSE_BOUNDS.ceilingY - 0.58, pz);
     scene.add(shade);
 
     const bulb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 12, 12),
+      new THREE.SphereGeometry(0.11, 12, 12),
       new THREE.MeshBasicMaterial({ color: "#fff2cc" })
     );
     bulb.position.set(px, HOUSE_BOUNDS.ceilingY - 0.64, pz);
@@ -199,7 +200,7 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
   // 4. Exterior Courtyard Deck, Garden Trees & Horizon Skyline (visible through panoramic glass!)
   const lawn = new THREE.Mesh(
     new THREE.PlaneGeometry(140, 140),
-    new THREE.MeshStandardMaterial({ color: "#556b4d", roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ color: "#71bd79", roughness: 0.95 })
   );
   lawn.rotation.x = -Math.PI / 2;
   lawn.position.y = -0.08;
@@ -210,7 +211,7 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
 
   // Stylized courtyard cypress/olive trees outside the windows
   const trunkMat = new THREE.MeshStandardMaterial({ color: "#5b4230", roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: "#3d6245", roughness: 0.85 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: "#20ad83", roughness: 0.85 });
   const treeCoords: Array<[number, number, number]> = [
     [-11, -14.5, 1.3],
     [-6.5, -16.8, 1.6],
@@ -229,8 +230,8 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
     scene.add(canopy);
   }
 
-  // Distant warm sunset architectural silhouettes
-  const skylineMat = new THREE.MeshStandardMaterial({ color: "#8c817c", roughness: 0.9 });
+  // Distant architectural silhouettes
+  const skylineMat = new THREE.MeshStandardMaterial({ color: "#716ec1", roughness: 0.9 });
   const buildings: Array<[number, number, number, number, number]> = [
     [-26, -42, 7, 14, 7],
     [-15, -46, 9, 20, 8],
@@ -264,22 +265,39 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
 
   // 6. Central Kanban Board Feature Wall + 3D Whiteboard
   addBox(5.8, 3.1, 0.26, 0, 1.55, -3.41, darkWoodMat);
-  // Subtle brass frame around board
-  addBox(BOARD_POSITION.width + 0.18, BOARD_POSITION.height + 0.18, 0.06, BOARD_POSITION.x, BOARD_POSITION.y, BOARD_POSITION.z - 0.04, steelMat);
+  const rug = new THREE.Mesh(
+    new THREE.PlaneGeometry(5, 5),
+    new THREE.MeshStandardMaterial({ map: createLobbyRugTexture(), alphaTest: 0.5 })
+  );
+  rug.position.set(0, 0.012, -0.3);
+  rug.rotation.x = -Math.PI / 2;
+  rug.receiveShadow = true;
+  scene.add(rug);
+
+  const enamel = new THREE.MeshStandardMaterial({ color: "#117b91", roughness: 0.48 });
+  const lightStrip = new THREE.MeshBasicMaterial({ color: "#fff1a1", toneMapped: false });
+  addBox(5.9, 0.16, 0.45, 0, 3.08, -3.4, enamel);
+  addBox(5.84, 0.048, 0.04, 0, 3.06, -3.16, lightStrip, false);
+  addBox(5.82, 0.22, 0.42, 0, 0.11, -3.4, enamel);
+  for (const side of [-1, 1]) {
+    addBox(0.35, 2.8, 0.4, side * 2.7, 1.61, -3.4, enamel);
+    for (const y of [0.48, 1.1, 1.72, 2.34, 2.82]) {
+      const diamond = addBox(0.13, 0.13, 0.04, side * 2.7, y, -3.18, lightStrip, false);
+      diamond.rotation.z = Math.PI / 4;
+    }
+  }
+  // Brass frame around board
+  addBox(BOARD_POSITION.width + 0.18, BOARD_POSITION.height + 0.18, 0.06, BOARD_POSITION.x, BOARD_POSITION.y, BOARD_POSITION.z - 0.04, brassMat);
   // Marker tray along bottom of board
   addBox(BOARD_POSITION.width, 0.07, 0.18, BOARD_POSITION.x, BOARD_POSITION.y - BOARD_POSITION.height / 2 - 0.05, BOARD_POSITION.z + 0.06, brassMat);
 
   const boardTex = createKanbanBoardTexture();
   const boardMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(BOARD_POSITION.width, BOARD_POSITION.height),
-    new THREE.MeshStandardMaterial({
-      map: boardTex,
-      roughness: 0.32,
-      metalness: 0.05,
-    })
+    new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false })
   );
   boardMesh.position.set(BOARD_POSITION.x, BOARD_POSITION.y, BOARD_POSITION.z);
-  boardMesh.userData = { interactable: { kind: "board", label: "Kanban Board — Write & Organize Post-its" } };
+  boardMesh.userData = { interactable: { kind: "board", label: "Task Board" } };
   scene.add(boardMesh);
   interactables.push(boardMesh);
 
@@ -316,7 +334,7 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
   loungeRug.receiveShadow = true;
   scene.add(loungeRug);
 
-  const sofaMat = new THREE.MeshStandardMaterial({ color: "#3d5258", roughness: 0.86 });
+  const sofaMat = new THREE.MeshStandardMaterial({ color: "#3373b3", roughness: 0.86 });
   addBox(2.2, 0.38, 0.95, 3.2, 0.24, 6.92, sofaMat);
   addBox(2.2, 0.56, 0.22, 3.2, 0.62, 7.3, sofaMat);
   addBox(0.22, 0.48, 0.95, 2.2, 0.46, 6.92, sofaMat);
@@ -336,9 +354,11 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
   addBox(0.42, 0.08, 0.14, -3.55, 1.44, 7.82, brassMat);
 
   // 10. Potted Fiddle-Leaf Fig Planters
-  const potMat = new THREE.MeshStandardMaterial({ color: "#b76747", roughness: 0.82 });
-  const plantLeafMat = new THREE.MeshStandardMaterial({ color: "#326342", roughness: 0.72 });
+  const potMat = new THREE.MeshStandardMaterial({ color: "#ff7948", roughness: 0.82 });
+  const plantLeafMat = new THREE.MeshStandardMaterial({ color: "#10a876", roughness: 0.72 });
   const planters: Array<[number, number]> = [
+    [-2.65, -2.95],
+    [2.65, -2.95],
     [-4.4, -8.3],
     [4.4, -8.3],
     [-11.3, -8.3],
