@@ -63,7 +63,7 @@ export function EscalationsModal({ escalations, tasks, onClose }: EscalationsMod
                   <div>
                     <strong style={{ fontSize: 15 }}>{esc.question}</strong>
                     {task && (
-                      <div style={{ fontSize: 12, color: "var(--ink-muted)", marginTop: 4 }}>
+                      <div style={{ fontSize: 14, color: "var(--ink-muted)", marginTop: 4 }}>
                         Post-it: "{task.title}" — {esc.context}
                       </div>
                     )}
@@ -111,11 +111,11 @@ export function EscalationsModal({ escalations, tasks, onClose }: EscalationsMod
 
           {resolved.length > 0 && (
             <div className="card">
-              <strong style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-muted)" }}>
+              <strong style={{ fontFamily: "var(--font-mono)", fontSize: 14, color: "var(--ink-muted)" }}>
                 RECENT DECISIONS ({resolved.length})
               </strong>
               {resolved.slice(0, 5).map((esc) => (
-                <div key={esc.id} style={{ fontSize: 12.5, color: "var(--ink-muted)" }}>
+                <div key={esc.id} style={{ fontSize: 14, color: "var(--ink-muted)" }}>
                   <strong style={{ color: "var(--ink)" }}>{esc.chain.join(" → ")}:</strong>{" "}
                   {esc.resolution}
                 </div>

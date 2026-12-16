@@ -152,7 +152,7 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
               <input className="input" value={verdaBaseUrl} onChange={(e) => setVerdaBaseUrl(e.target.value)} />
             </div>
             {testResults.verda && (
-              <div style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ fontSize: 14, display: "flex", alignItems: "center", gap: 6 }}>
                 {testResults.verda.ok ? <CheckCircle2 size={14} color="#3fb594" /> : <XCircle size={14} color="#e06b57" />}
                 {testResults.verda.message}
               </div>
@@ -239,7 +239,7 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
               <input className="input" value={openaiBaseUrl} onChange={(e) => setOpenaiBaseUrl(e.target.value)} />
             </div>
             {testResults.openai && (
-              <div style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ fontSize: 14, display: "flex", alignItems: "center", gap: 6 }}>
                 {testResults.openai.ok ? <CheckCircle2 size={14} color="#3fb594" /> : <XCircle size={14} color="#e06b57" />}
                 {testResults.openai.message}
               </div>
@@ -282,7 +282,7 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
               </div>
             </div>
             {testResults.eve && (
-              <div style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ fontSize: 14, display: "flex", alignItems: "center", gap: 6 }}>
                 {testResults.eve.ok ? <CheckCircle2 size={14} color="#3fb594" /> : <XCircle size={14} color="#e06b57" />}
                 {testResults.eve.message}
               </div>
@@ -291,7 +291,7 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
         </div>
 
         <div className="modal-footer">
-          <span style={{ fontSize: 12, color: "var(--accent-teal)" }}>{savedNotice}</span>
+          <span style={{ fontSize: 14, color: "var(--accent-teal)" }}>{savedNotice}</span>
           <button type="submit" className="btn primary" disabled={saving}>
             Save Provider Settings
           </button>

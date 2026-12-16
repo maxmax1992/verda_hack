@@ -27,7 +27,7 @@ export function createOakFloorTexture(): THREE.CanvasTexture {
     for (let seg = -1; seg < 3; seg++) {
       const x = seg * 256 + offset;
       const shade = ((row * 17 + seg * 31) % 24) - 12;
-      ctx.fillStyle = `rgb(${180 + shade}, ${137 + Math.round(shade * 0.8)}, ${94 + Math.round(shade * 0.6)})`;
+      ctx.fillStyle = `rgb(${207 + shade}, ${149 + Math.round(shade * 0.8)}, ${99 + Math.round(shade * 0.6)})`;
       ctx.fillRect(x, y, 254, plankH - 2);
 
       // Subtle wood grain strokes
@@ -177,24 +177,24 @@ export function createKanbanBoardTexture(): THREE.CanvasTexture {
   }
 
   // Top header banner
-  ctx.fillStyle = "#1a222d";
+  ctx.fillStyle = "#1b2351";
   ctx.fillRect(0, 0, 1600, 86);
 
   ctx.fillStyle = "#f4efe6";
-  ctx.font = "700 32px 'Plus Jakarta Sans', system-ui, sans-serif";
-  ctx.fillText("FOUNDER HOUSE  ·  LIVE KANBAN BOARD", 34, 54);
+  ctx.font = "800 64px Baloo, system-ui, sans-serif";
+  ctx.fillText("TASK BOARD", 44, 66);
 
   ctx.fillStyle = "#f3c159";
-  ctx.font = "600 20px 'IBM Plex Mono', monospace";
+  ctx.font = "800 42px Baloo, Quicksand, sans-serif";
   ctx.textAlign = "right";
-  ctx.fillText("[E] WRITE POST-IT", 1564, 52);
+  ctx.fillText("[ E ]  ADD TASK", 1556, 59);
   ctx.textAlign = "left";
 
   const cols = [
-    { label: "TODO", color: "#3d6cb9" },
-    { label: "IN PROGRESS", color: "#d97b29" },
-    { label: "BLOCKED / ESCALATED", color: "#c93b4b" },
-    { label: "DONE", color: "#2c8a62" },
+    { label: "TO DO", color: "#4358c2" },
+    { label: "IN PROGRESS", color: "#b65416" },
+    { label: "BLOCKED", color: "#c33559" },
+    { label: "DONE", color: "#117862" },
   ];
 
   const colW = 1600 / 4;
@@ -202,11 +202,11 @@ export function createKanbanBoardTexture(): THREE.CanvasTexture {
     const x = i * colW;
     // Column header strip
     ctx.fillStyle = col.color;
-    ctx.fillRect(x + 14, 102, colW - 28, 42);
+    ctx.fillRect(x + 14, 102, colW - 28, 55);
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "700 22px 'IBM Plex Mono', monospace";
-    ctx.fillText(col.label, x + 28, 130);
+    ctx.font = "800 42px Baloo, sans-serif";
+    ctx.fillText(col.label, x + 36, 144);
 
     // Vertical divider
     if (i > 0) {
@@ -263,11 +263,11 @@ export function createStickyNoteTexture(task: TaskNote, assigneeLabel: string): 
   ctx.fill();
 
   ctx.fillStyle = palette.ink;
-  ctx.font = "600 13px 'IBM Plex Mono', monospace";
+  ctx.font = "700 16px Quicksand, sans-serif";
   ctx.fillText(task.priority.toUpperCase(), 34, 19);
 
   // Wrapped title text
-  ctx.font = "700 22px 'Plus Jakarta Sans', system-ui, sans-serif";
+  ctx.font = "700 22px Quicksand, system-ui, sans-serif";
   const words = task.title.split(/\s+/);
   const lines: string[] = [];
   let line = "";
@@ -283,15 +283,15 @@ export function createStickyNoteTexture(task: TaskNote, assigneeLabel: string): 
   if (line) lines.push(line);
 
   lines.slice(0, 4).forEach((l, idx) => {
-    ctx.fillText(l, 16, 62 + idx * 28);
+    ctx.fillText(l, 16, 62 + idx * 28, 224);
   });
 
   // Bottom assignee badge
   ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
   ctx.fillRect(14, 178, 196, 30);
   ctx.fillStyle = palette.ink;
-  ctx.font = "600 14px 'IBM Plex Mono', monospace";
-  ctx.fillText(assigneeLabel.slice(0, 20), 22, 198);
+  ctx.font = "700 17px Quicksand, sans-serif";
+  ctx.fillText(assigneeLabel.slice(0, 20), 22, 198, 180);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.anisotropy = 4;
@@ -337,7 +337,7 @@ export function createSpeechBubbleTexture(text: string, isAlert = false): THREE.
 
   // Wrap text
   ctx.fillStyle = "#141a22";
-  ctx.font = "600 22px 'Plus Jakarta Sans', system-ui, sans-serif";
+  ctx.font = "700 24px Quicksand, system-ui, sans-serif";
   const words = text.split(/\s+/);
   const lines: string[] = [];
   let line = "";
@@ -354,7 +354,7 @@ export function createSpeechBubbleTexture(text: string, isAlert = false): THREE.
   const visible = lines.slice(0, 3);
   const startY = visible.length === 1 ? 74 : visible.length === 2 ? 56 : 44;
   visible.forEach((l, i) => {
-    ctx.fillText(l, 36, startY + i * 28);
+    ctx.fillText(l, 36, startY + i * 28, 436);
   });
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -376,13 +376,13 @@ export function createNameplateTexture(
   ctx.clearRect(0, 0, 420, 112);
 
   // Dark glass capsule
-  ctx.fillStyle = alert ? "rgba(180, 68, 16, 0.94)" : "rgba(16, 22, 32, 0.86)";
+  ctx.fillStyle = alert ? "rgba(180, 68, 16, 0.94)" : "#161d43";
   ctx.beginPath();
   ctx.roundRect(12, 12, 396, 88, 18);
   ctx.fill();
 
   ctx.strokeStyle = alert ? "#fbbf24" : accentHex;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 6;
   ctx.stroke();
 
   // Accent status dot
@@ -392,12 +392,12 @@ export function createNameplateTexture(
   ctx.fill();
 
   ctx.fillStyle = "#f8f6f0";
-  ctx.font = "700 26px 'Plus Jakarta Sans', system-ui, sans-serif";
-  ctx.fillText(name.slice(0, 22), 58, 51);
+  ctx.font = "800 39px Baloo, system-ui, sans-serif";
+  ctx.fillText(name.slice(0, 22), 58, 54, 334);
 
   ctx.fillStyle = "#cbd5e1";
-  ctx.font = "500 17px 'IBM Plex Mono', monospace";
-  ctx.fillText(`${role.slice(0, 20)} · ${statusText}`, 58, 80);
+  ctx.font = "700 23px Quicksand, sans-serif";
+  ctx.fillText(`${role.slice(0, 20)} · ${statusText}`, 58, 84, 334);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -466,16 +466,16 @@ export function createRoomBannerTexture(banner: RoomBannerSpec): THREE.CanvasTex
 
   // Primary room title
   ctx.fillStyle = "#ffffff";
-  ctx.font = "700 68px 'Plus Jakarta Sans', system-ui, sans-serif";
-  ctx.fillText(banner.title, 192, 104);
+  ctx.font = "800 72px Baloo, system-ui, sans-serif";
+  ctx.fillText(banner.title, 192, 106, 540);
 
   // Subtitle
   ctx.fillStyle = isVerda ? "#7bffbc" : "#93c5fd";
-  ctx.font = "600 23px 'IBM Plex Mono', ui-monospace, monospace";
-  ctx.fillText(banner.subtitle, 194, 148);
+  ctx.font = "700 25px Quicksand, system-ui, sans-serif";
+  ctx.fillText(banner.subtitle, 194, 148, 540);
 
   // Right wing pill (measured so dot + label stay optically centered)
-  ctx.font = "600 22px 'IBM Plex Mono', ui-monospace, monospace";
+  ctx.font = "700 23px Quicksand, system-ui, sans-serif";
   const pillTextW = ctx.measureText(banner.wingLabel).width;
   const pillW = Math.ceil(pillTextW + 70);
   const pillX = 992 - pillW;
@@ -499,4 +499,45 @@ export function createRoomBannerTexture(banner: RoomBannerSpec): THREE.CanvasTex
   tex.anisotropy = 8;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+// Woven sunburst with a compass star pointing toward the board.
+export function createLobbyRugTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1024;
+  const ctx = canvas.getContext("2d")!;
+  ctx.translate(512, 512);
+  for (const [radius, color] of [
+    [510, "#18234e"], [498, "#ffbd45"], [479, "#1c3465"], [434, "#50e4d3"], [426, "#126384"],
+  ] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < 24; i++) {
+    ctx.rotate(Math.PI / 12);
+    ctx.fillStyle = "#197392";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 426, 0, Math.PI / 24);
+    ctx.fill();
+    ctx.fillStyle = "#ffdb78";
+    ctx.fillRect(-6, -463, 12, 12);
+  }
+  for (const [radius, color] of [[370, "#18335e"], [335, "#ffcb4e"], [255, "#fff3c9"]] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8;
+      const length = radius * (i % 2 ? 0.35 : i % 4 ? 0.63 : 1);
+      ctx.lineTo(Math.cos(angle) * length, Math.sin(angle) * length);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
 }

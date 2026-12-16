@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { addAvatarExtremities, createAvatarHead } from "./avatar";
 import { CEO_SPAWN, HOUSE_COLLIDERS } from "../../shared/houseLayout";
 import { clampCameraRay, resolveCircleColliders } from "./physics";
 
@@ -48,7 +50,7 @@ export class PlayerController {
 
   private createCeoAvatar() {
     const group = new THREE.Group();
-    const blazerMat = new THREE.MeshStandardMaterial({ color: "#283548", roughness: 0.58 });
+    const blazerMat = new THREE.MeshStandardMaterial({ color: "#364692", roughness: 0.58 });
     const shirtMat = new THREE.MeshStandardMaterial({ color: "#f2ece1", roughness: 0.78 });
     const pantsMat = new THREE.MeshStandardMaterial({ color: "#1e242e", roughness: 0.78 });
     const skinMat = new THREE.MeshStandardMaterial({ color: "#edc4a2", roughness: 0.6 });
@@ -65,7 +67,7 @@ export class PlayerController {
     rightLeg.castShadow = true;
     group.add(rightLeg);
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.25), blazerMat);
+    const torso = new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.66, 0.3, 2, 0.085), blazerMat);
     torso.position.set(0, 0.98, 0);
     torso.castShadow = true;
     group.add(torso);
@@ -76,7 +78,7 @@ export class PlayerController {
 
     // Subtle golden CEO lapel pin
     const pin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.02), goldMat);
-    pin.position.set(0.12, 1.12, -0.13);
+    pin.position.set(0.12, 1.12, -0.155);
     group.add(pin);
 
     const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.38, 6, 10), blazerMat);
@@ -89,14 +91,9 @@ export class PlayerController {
     rightArm.castShadow = true;
     group.add(rightArm);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.175, 16, 16), skinMat);
-    head.position.set(0, 1.5, 0);
-    head.castShadow = true;
+    const head = createAvatarHead(skinMat, hairMat);
     group.add(head);
-
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.184, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-    hair.position.set(0, 1.53, 0.02);
-    group.add(hair);
+    addAvatarExtremities([leftArm, rightArm], [leftLeg, rightLeg], skinMat, pantsMat);
 
     return { group, leftLeg, rightLeg, leftArm, rightArm };
   }

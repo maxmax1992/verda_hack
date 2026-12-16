@@ -155,7 +155,7 @@ export function KanbanModal({
                   </div>
 
                   {items.length === 0 && (
-                    <div style={{ fontSize: 12, color: "var(--ink-muted)", padding: "8px 4px" }}>
+                    <div style={{ fontSize: 14, color: "var(--ink-muted)", padding: "8px 4px" }}>
                       No sticky notes here yet.
                     </div>
                   )}

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { addAvatarExtremities, createAvatarHead } from "./avatar";
 import { DESK_SLOTS, HOUSE_COLLIDERS } from "../../shared/houseLayout";
 import type { ActiveModel, Employee, ProviderConfigPublic, Vec2 } from "../../shared/types";
 import { NavGrid, resolveCircleColliders } from "./physics";
@@ -266,7 +267,6 @@ export class NpcManager {
     const pantsMat = new THREE.MeshStandardMaterial({ color: "#2b323d", roughness: 0.82 });
     const skinMat = new THREE.MeshStandardMaterial({ color: emp.skinTone, roughness: 0.6 });
     const hairMat = new THREE.MeshStandardMaterial({ color: emp.hairColor, roughness: 0.78 });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: "#15181e" });
 
     // Invisible generous cylinder hitbox for effortless raycast targeting
     const hitMesh = new THREE.Mesh(
@@ -342,46 +342,32 @@ export class NpcManager {
     );
     root.add(rightArm);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), skinMat);
-    head.position.set(0, 1.48, 0);
-    head.castShadow = true;
+    const head = createAvatarHead(skinMat, hairMat);
     root.add(head);
-
-    // Eyes facing local -Z
-    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
-    leftEye.position.set(-0.055, 0.02, -0.155);
-    head.add(leftEye);
-    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeMat);
-    rightEye.position.set(0.055, 0.02, -0.155);
-    head.add(rightEye);
-
-    const hair = new THREE.Mesh(
-      new THREE.SphereGeometry(0.178, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.6),
-      hairMat
-    );
-    hair.position.set(0, 0.03, 0.02);
-    head.add(hair);
+    addAvatarExtremities([leftArm, rightArm], [leftLeg, rightLeg], skinMat, pantsMat);
 
     // Floating Nameplate
     const nameMat = new THREE.SpriteMaterial({
+      toneMapped: false,
       map: createNameplateTexture(emp.name, emp.role, formatActivityShort(emp.activity), emp.avatarColor, emp.attentionBeacon),
       transparent: true,
       depthWrite: false,
     });
     const nameSprite = new THREE.Sprite(nameMat);
-    nameSprite.scale.set(1.35, 0.36, 1);
+    nameSprite.scale.set(1.8, 0.48, 1);
     nameSprite.position.set(0, 2.02, 0);
     root.add(nameSprite);
 
     // Floating Speech Bubble
     const speechMat = new THREE.SpriteMaterial({
+      toneMapped: false,
       map: createSpeechBubbleTexture("..."),
       transparent: true,
       depthWrite: false,
     });
     const speechSprite = new THREE.Sprite(speechMat);
-    speechSprite.scale.set(2.2, 0.68, 1);
-    speechSprite.position.set(0, 2.58, 0);
+    speechSprite.scale.set(2.6, 0.8, 1);
+    speechSprite.position.set(0, 2.66, 0);
     speechSprite.visible = false;
     root.add(speechSprite);
 
@@ -495,6 +481,13 @@ export class NpcManager {
       npc.root.position.set(npc.pos.x, 0, npc.pos.z);
       npc.root.rotation.y = npc.yaw;
 
+      // Keep distant names legible while leaving room above the head at close range.
+      const distance = Math.hypot(npc.pos.x - ceoPos.x, npc.pos.z - ceoPos.z);
+      const width = THREE.MathUtils.clamp(distance * 0.26, 1.25, 2.8);
+      npc.nameSprite.scale.set(width, width * 112 / 420, 1);
+      npc.nameSprite.position.y = 1.79 + width * 56 / 420;
+      npc.speechSprite.position.y = npc.nameSprite.position.y + width * 56 / 420 + 0.4;
+
       // Procedural character animations
       if (isMoving) {
         npc.walkPhase += dt * 9.5;
@@ -527,7 +520,7 @@ export class NpcManager {
 
       if (npc.beaconMesh.visible) {
         npc.beaconMesh.rotation.y = elapsed * 3.2;
-        npc.beaconMesh.position.y = 2.98 + Math.sin(elapsed * 5.5) * 0.1;
+        npc.beaconMesh.position.y = 3.27 + Math.sin(elapsed * 5.5) * 0.1;
       }
 
       // Draw glowing arc when actively talking to a colleague or escalating to the CEO

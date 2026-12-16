@@ -4,6 +4,8 @@ import {
   ClipboardList,
   Cpu,
   Eye,
+  House,
+  MessagesSquare,
   KeyRound,
   Megaphone,
   Mic,
@@ -340,7 +342,8 @@ export function App() {
       <header className="hud-top">
         <div className="hud-brand">
           <div className="brand-row">
-            <h1 className="brand-title">Founder House</h1>
+            <House className="house-icon" />
+            <h1 className="brand-title">Founder <span>House</span></h1>
             <span className={`provider-pill ${providerBadge.isDemo ? "demo" : ""}`}>
               {providerBadge.label}
             </span>
@@ -350,10 +353,10 @@ export function App() {
               <span className="kbd">WASD</span> walk
             </span>
             <span>
-              <span className="kbd">Drag / 2xClick</span> look
+              <span className="kbd">Drag</span> look
             </span>
             <span>
-              <span className="kbd">V</span> {cameraMode === "fps" ? "FPS" : "3rd Person"}
+              <span className="kbd">Shift</span> sprint
             </span>
             <span>
               <span className="kbd">E</span> interact
@@ -428,7 +431,7 @@ export function App() {
 
       {!modal && !pointerLocked && (
         <div className="pointer-banner">
-          Drag mouse to look around · Double-click canvas for FPS mouse lock · ESC releases cursor
+          Double-click to lock mouse · Esc to release
         </div>
       )}
 
@@ -445,7 +448,7 @@ export function App() {
       <footer className="hud-bottom">
         <div className="chatter-feed">
           <div className="chatter-header">
-            <span>Live Office Chatter</span>
+            <span><MessagesSquare size={18} /> Office chatter</span>
             <span>{comms.length} events</span>
           </div>
           <div className="chatter-list">
@@ -477,7 +480,7 @@ export function App() {
             <span>
               {nearby
                 ? `In earshot: ${nearby.employee.name} (${nearby.distance.toFixed(1)}m)`
-                : "Walk within 6m to talk, or Shout to all"}
+                : "Move within 6 m to talk"}
             </span>
             <button
               type="button"
@@ -487,7 +490,7 @@ export function App() {
               title="Toggle spoken employee replies (TTS)"
             >
               {ttsEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
-              {ttsEnabled ? "Voice Replies ON" : "Voice Replies OFF"}
+              {ttsEnabled ? "Replies on" : "Replies off"}
             </button>
           </div>
 
@@ -506,8 +509,8 @@ export function App() {
               className="voice-input"
               placeholder={
                 nearby
-                  ? `Say something to ${nearby.employee.name}, or Shout to the whole house...`
-                  : "Type a house-wide CEO Shout or walk near an agent..."
+                  ? `Message ${nearby.employee.name.split(" ")[0]}…`
+                  : "Message everyone…"
               }
               value={talkText}
               onChange={(e) => setTalkText(e.target.value)}

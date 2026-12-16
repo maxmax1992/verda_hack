@@ -61,7 +61,7 @@ export function TeamModal({ employees, models, onClose, onInspectEmployee }: Tea
                   </span>
                 )}
               </div>
-              <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+              <div style={{ fontSize: 14, color: "var(--ink-muted)" }}>
                 {emp.role} · {emp.activity.replace(/_/g, " ")}
               </div>
             </div>
@@ -93,11 +93,11 @@ export function TeamModal({ employees, models, onClose, onInspectEmployee }: Tea
         <div className="modal-body">
           <div className="grid-2">
             <div className="card">
-              <strong style={{ fontFamily: "var(--font-mono)", fontSize: 12 }}>MANAGEMENT CHAIN</strong>
+              <strong style={{ fontFamily: "var(--font-mono)", fontSize: 14 }}>MANAGEMENT CHAIN</strong>
               <div className="org-node" style={{ borderColor: "var(--accent-amber)", cursor: "default" }}>
                 <div>
                   <div style={{ fontWeight: 700 }}>You — CEO</div>
-                  <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                  <div style={{ fontSize: 14, color: "var(--ink-muted)" }}>
                     Final escalation authority · Board owner
                   </div>
                 </div>
@@ -107,7 +107,7 @@ export function TeamModal({ employees, models, onClose, onInspectEmployee }: Tea
             </div>
 
             <form className="card" onSubmit={handleHire}>
-              <strong style={{ fontFamily: "var(--font-mono)", fontSize: 12 }}>HIRE NEW AI EMPLOYEE</strong>
+              <strong style={{ fontFamily: "var(--font-mono)", fontSize: 14 }}>HIRE NEW AI EMPLOYEE</strong>
 
               <div className="field">
                 <label>Name</label>
