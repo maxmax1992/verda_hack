@@ -1,4 +1,5 @@
 import type {
+  ActiveModel,
   Employee,
   ProviderConfigPublic,
   ProviderConfigUpdate,
@@ -72,6 +73,7 @@ export const api = {
     isManager?: boolean;
     provider?: ProviderId;
     model?: string;
+    modelEntryId?: string;
     avatarColor?: string;
   }) =>
     apiJson<Employee>("/api/employees", {
@@ -84,6 +86,7 @@ export const api = {
     patch: Partial<{
       provider: ProviderId;
       model: string;
+      modelEntryId: string;
       managerId: string;
       isManager: boolean;
       specialty: string;
@@ -124,15 +127,26 @@ export const api = {
   readWorkspaceFile: (relPath: string) =>
     apiJson<{ path: string; content: string }>(`/api/workspace/${encodeURIComponent(relPath)}`),
 
+  addModel: (body: Omit<ActiveModel, "id"> & { id?: string }) =>
+    apiJson<ActiveModel>("/api/models", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  removeModel: (modelId: string) =>
+    apiJson<{ ok: boolean }>(`/api/models/${encodeURIComponent(modelId)}`, {
+      method: "DELETE",
+    }),
+
   updateProviders: (patch: ProviderConfigUpdate) =>
     apiJson<ProviderConfigPublic>("/api/providers", {
       method: "POST",
       body: JSON.stringify(patch),
     }),
 
-  testProvider: (provider: "verda" | "openai" | "eve") =>
+  testProvider: (provider: "verda" | "codex" | "openai" | "eve", model?: string) =>
     apiJson<{ ok: boolean; latencyMs: number; message: string }>("/api/providers/test", {
       method: "POST",
-      body: JSON.stringify({ provider }),
+      body: JSON.stringify({ provider, model }),
     }),
 };

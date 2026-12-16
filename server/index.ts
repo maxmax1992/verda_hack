@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { ServerWebSocket } from "bun";
-import type { ClientWsMessage, ProviderConfigUpdate, ServerWsMessage } from "../shared/types";
+import type { ActiveModel, ClientWsMessage, ProviderConfigUpdate, ServerWsMessage } from "../shared/types";
 import { ProviderConfigStore } from "./config";
 import { HouseEngine, type CreateTaskInput, type HireEmployeeInput } from "./engine";
 import { testProviderConnection } from "./providers";
@@ -161,6 +161,34 @@ export async function handleApiRequest(req: Request, url: URL): Promise<Response
       return json({ path: rel, content });
     }
 
+    // Model Table Roster (Add / Remove Active Models)
+    if (path === "/api/models" && req.method === "GET") {
+      return json({ models: configStore.listModels() });
+    }
+
+    if (path === "/api/models" && req.method === "POST") {
+      const body = await readJson<Omit<ActiveModel, "id"> & { id?: string }>(req);
+      if (!body.label?.trim() || !body.provider) {
+        return json({ error: "Model label and provider are required" }, 400);
+      }
+      const added = engine.addModelToTable({
+        id: body.id,
+        label: body.label,
+        provider: body.provider,
+        modelId: body.modelId || "default",
+        accentColor: body.accentColor || "#e8a848",
+        notes: body.notes,
+      });
+      return json(added, 201);
+    }
+
+    const modelMatch = path.match(/^\/api\/models\/([^/]+)$/);
+    if (modelMatch && req.method === "DELETE") {
+      const modelId = decodeURIComponent(modelMatch[1]);
+      const ok = engine.removeModelFromTable(modelId);
+      return ok ? json({ ok: true }) : json({ error: "Model not found" }, 404);
+    }
+
     // Provider configuration & testing
     if (path === "/api/providers" && req.method === "GET") {
       return json(configStore.getPublic());
@@ -174,8 +202,8 @@ export async function handleApiRequest(req: Request, url: URL): Promise<Response
     }
 
     if (path === "/api/providers/test" && req.method === "POST") {
-      const body = await readJson<{ provider: "verda" | "openai" | "eve" }>(req);
-      const res = await testProviderConnection(body.provider, configStore);
+      const body = await readJson<{ provider: "verda" | "codex" | "openai" | "eve"; model?: string }>(req);
+      const res = await testProviderConnection(body.provider, configStore, body.model);
       return json(res);
     }
 

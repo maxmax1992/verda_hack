@@ -1,5 +1,14 @@
-export type ProviderId = "auto" | "demo" | "verda" | "openai" | "eve";
-export type ResolvedProviderId = "demo" | "verda" | "openai" | "eve";
+export type ProviderId = "auto" | "demo" | "verda" | "codex" | "openai" | "eve";
+export type ResolvedProviderId = "demo" | "verda" | "codex" | "openai" | "eve";
+
+export interface ActiveModel {
+  id: string;
+  label: string;
+  provider: Exclude<ProviderId, "auto">;
+  modelId: string;
+  accentColor: string;
+  notes?: string;
+}
 
 export type TaskStatus = "todo" | "in_progress" | "blocked" | "done";
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
@@ -38,7 +47,8 @@ export interface Employee {
   managerId: string; // "ceo" or another Employee.id
   isManager: boolean;
   provider: ProviderId;
-  model?: string;
+  model?: string; // ActiveModel.id or raw model name
+  modelEntryId?: string; // references ActiveModel.id from the Model Table
   avatarColor: string;
   hairColor: string;
   skinTone: string;
@@ -79,7 +89,7 @@ export interface EscalationItem {
   taskId: string;
   fromEmployeeId: string;
   originEmployeeId: string; // original IC who raised it
-  chain: string[]; // e.g. ["alex", "maya", "ceo"]
+  chain: string[]; // e.g. ["Alex Rivera", "Maya Chen", "CEO"]
   question: string;
   context: string;
   options: string[];
@@ -114,6 +124,8 @@ export interface ProviderConfigPublic {
   verdaConfigured: boolean;
   verdaBaseUrl: string;
   verdaModel: string;
+  codexAvailable: boolean;
+  codexModel: string;
   openaiConfigured: boolean;
   openaiBaseUrl: string;
   openaiModel: string;
@@ -128,6 +140,7 @@ export interface ProviderConfigUpdate {
   verdaApiKey?: string;
   verdaBaseUrl?: string;
   verdaModel?: string;
+  codexModel?: string;
   openaiApiKey?: string;
   openaiBaseUrl?: string;
   openaiModel?: string;
@@ -140,6 +153,7 @@ export interface WorldSnapshot {
   tasks: TaskNote[];
   escalations: EscalationItem[];
   comms: CommEvent[];
+  models: ActiveModel[];
   providers: ProviderConfigPublic;
   lastShout: ShoutEvent | null;
   serverTime: number;

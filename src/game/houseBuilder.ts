@@ -290,8 +290,12 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
   ceoRug.receiveShadow = true;
   scene.add(ceoRug);
 
-  // Executive Walnut Desk
-  addBox(2.6, 0.09, 0.9, 0, 0.78, -6.62, walnutMat);
+  // Executive Walnut Desk (also opens the Model Table)
+  const ceoDeskTop = addBox(2.6, 0.09, 0.9, 0, 0.78, -6.62, walnutMat);
+  ceoDeskTop.userData = {
+    interactable: { kind: "model_table", label: "CEO Table — Add / Remove Active Models" },
+  };
+  interactables.push(ceoDeskTop);
   addBox(0.12, 0.74, 0.82, -1.16, 0.37, -6.62, steelMat);
   addBox(0.12, 0.74, 0.82, 1.16, 0.37, -6.62, steelMat);
   // Executive laptop
@@ -299,8 +303,12 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
   const ceoScreen = addBox(0.42, 0.26, 0.02, 0, 0.96, -6.71, steelMat);
   ceoScreen.rotation.x = -0.18;
 
-  // 8. Conference Table (North-East)
-  addBox(3.0, 0.08, 1.5, 8.7, 0.76, -5.4, walnutMat);
+  // 8. Conference / Model Roster Table (North-East, interactable with [E])
+  const confTop = addBox(3.0, 0.08, 1.5, 8.7, 0.76, -5.4, walnutMat);
+  confTop.userData = {
+    interactable: { kind: "model_table", label: "Model Table — Add / Remove Active Models" },
+  };
+  interactables.push(confTop);
   addBox(0.14, 0.74, 0.14, 7.5, 0.37, -6.0, steelMat);
   addBox(0.14, 0.74, 0.14, 9.9, 0.37, -6.0, steelMat);
   addBox(0.14, 0.74, 0.14, 7.5, 0.37, -4.8, steelMat);

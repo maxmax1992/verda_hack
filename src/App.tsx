@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import {
   AlertTriangle,
   ClipboardList,
+  Cpu,
   Eye,
   KeyRound,
   Megaphone,
@@ -21,6 +22,7 @@ import type {
 import { EmployeeWindow } from "./components/EmployeeWindow";
 import { EscalationsModal } from "./components/EscalationsModal";
 import { KanbanModal } from "./components/KanbanModal";
+import { ModelTableModal } from "./components/ModelTableModal";
 import { ProvidersModal } from "./components/ProvidersModal";
 import { TeamModal } from "./components/TeamModal";
 import type { CameraMode } from "./game/playerController";
@@ -31,6 +33,7 @@ import { speakAgentReply, startVoiceCapture, type VoiceCaptureHandle } from "./l
 type ActiveModal =
   | null
   | { kind: "board" }
+  | { kind: "models" }
   | { kind: "team" }
   | { kind: "escalations" }
   | { kind: "providers" }
@@ -46,10 +49,12 @@ const EMPTY_PROVIDERS: ProviderConfigPublic = {
   defaultProvider: "auto",
   verdaConfigured: false,
   verdaBaseUrl: "https://inference.verda.com/v1",
-  verdaModel: "deepseek-4-1-flash-1017",
+  verdaModel: "kimi-k3-1-pro",
+  codexAvailable: false,
+  codexModel: "default",
   openaiConfigured: false,
   openaiBaseUrl: "https://api.openai.com/v1",
-  openaiModel: "gpt-4o-mini",
+  openaiModel: "gpt-4o",
   eveConfigured: false,
   eveBaseUrl: "http://127.0.0.1:3030",
   audioTranscriptionAvailable: false,
@@ -59,12 +64,15 @@ const EMPTY_PROVIDERS: ProviderConfigPublic = {
 function activeProviderBadge(p: ProviderConfigPublic): { label: string; isDemo: boolean } {
   const pref = p.defaultProvider;
   if (pref === "eve" && p.eveConfigured) return { label: "EVE", isDemo: false };
-  if (pref === "verda" && p.verdaConfigured) return { label: "VERDA", isDemo: false };
-  if (pref === "openai" && p.openaiConfigured) return { label: "CODEX / OPENAI", isDemo: false };
+  if (pref === "verda" && p.verdaConfigured) return { label: "KIMI · VERDA", isDemo: false };
+  if (pref === "codex" && p.codexAvailable) return { label: "CHATGPT · CODEX", isDemo: false };
+  if (pref === "openai" && p.openaiConfigured) return { label: "CHATGPT · API", isDemo: false };
   if (pref === "demo") return { label: "DEMO MODE", isDemo: true };
+  if (p.verdaConfigured && p.codexAvailable) return { label: "KIMI + CHATGPT", isDemo: false };
   if (p.eveConfigured) return { label: "EVE", isDemo: false };
-  if (p.verdaConfigured) return { label: "VERDA", isDemo: false };
-  if (p.openaiConfigured) return { label: "CODEX / OPENAI", isDemo: false };
+  if (p.verdaConfigured) return { label: "KIMI · VERDA", isDemo: false };
+  if (p.codexAvailable) return { label: "CHATGPT · CODEX", isDemo: false };
+  if (p.openaiConfigured) return { label: "CHATGPT · API", isDemo: false };
   return { label: "DEMO MODE", isDemo: true };
 }
 
@@ -112,6 +120,8 @@ export function App() {
       onInteract: (t) => {
         if (t.kind === "board") {
           setModal({ kind: "board" });
+        } else if (t.kind === "model_table") {
+          setModal({ kind: "models" });
         } else if (t.kind === "employee" && t.employeeId) {
           setModal({ kind: "employee", employeeId: t.employeeId });
         }
@@ -276,6 +286,8 @@ export function App() {
         }
       } else if (e.code === "KeyB") {
         setModal({ kind: "board" });
+      } else if (e.code === "KeyM") {
+        setModal({ kind: "models" });
       } else if (e.code === "KeyT") {
         setModal({ kind: "team" });
       } else if (e.code === "KeyK") {
@@ -305,6 +317,7 @@ export function App() {
   const tasks = snapshot?.tasks ?? [];
   const escalations = snapshot?.escalations ?? [];
   const comms = snapshot?.comms ?? [];
+  const models = snapshot?.models ?? [];
   const providers = snapshot?.providers ?? EMPTY_PROVIDERS;
 
   const pendingEscalations = escalations.filter((e) => e.status === "pending");
@@ -356,6 +369,13 @@ export function App() {
             <span className="kbd">B</span>
           </button>
 
+          <button className="hud-btn" onClick={() => setModal({ kind: "models" })}>
+            <Cpu size={15} />
+            Models
+            <span className="badge-count">{models.length}</span>
+            <span className="kbd">M</span>
+          </button>
+
           <button className="hud-btn" onClick={() => setModal({ kind: "team" })}>
             <Users size={15} />
             Team
@@ -400,7 +420,9 @@ export function App() {
           onClick={() => worldRef.current?.triggerCurrentInteraction()}
         >
           <span className="kbd">E</span>
-          {target.kind === "board" ? `Open ${target.label}` : `Inspect ${target.label}`}
+          {target.kind === "board" || target.kind === "model_table"
+            ? `Open ${target.label}`
+            : `Inspect ${target.label}`}
         </button>
       )}
 
@@ -532,9 +554,20 @@ export function App() {
         />
       )}
 
+      {modal?.kind === "models" && (
+        <ModelTableModal
+          models={models}
+          employees={employees}
+          providers={providers}
+          onClose={() => setModal(null)}
+          onOpenProviders={() => setModal({ kind: "providers" })}
+        />
+      )}
+
       {modal?.kind === "team" && (
         <TeamModal
           employees={employees}
+          models={models}
           onClose={() => setModal(null)}
           onInspectEmployee={(id) => setModal({ kind: "employee", employeeId: id })}
         />
@@ -557,6 +590,7 @@ export function App() {
           employee={inspectedEmployee}
           employees={employees}
           tasks={tasks}
+          models={models}
           onClose={() => setModal(null)}
         />
       )}
