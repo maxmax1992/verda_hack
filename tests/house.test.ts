@@ -6,7 +6,9 @@ import {
   BOARD_STAND_POINTS,
   DESK_SLOTS,
   FRONT_DOOR_SPAWN,
+  HOUSE_BOUNDS,
   HOUSE_COLLIDERS,
+  ROOM_BANNERS,
 } from "../shared/houseLayout";
 import { ProviderConfigStore } from "../server/config";
 import { HouseEngine } from "../server/engine";
@@ -62,6 +64,24 @@ describe("3D physics & A* navigation", () => {
     const crossWing = nav.findPath(DESK_SLOTS[1].seatPos, DESK_SLOTS[4].standPos);
     expect(crossWing.length).toBeGreaterThan(1);
     expect(crossWing[crossWing.length - 1]).toEqual(DESK_SLOTS[4].standPos);
+  });
+
+  it("places Verda and Codex room banners facing each other over clear doorways", () => {
+    const verda = ROOM_BANNERS.find((b) => b.id === "verda");
+    const codex = ROOM_BANNERS.find((b) => b.id === "codex");
+    expect(verda?.title).toBe("VERDA ROOM");
+    expect(codex?.title).toBe("CODEX ROOM");
+    expect(verda!.x).toBe(-codex!.x);
+    expect(verda!.z).toBe(codex!.z);
+    expect(verda!.hallFacing).toBe("east");
+    expect(codex!.hallFacing).toBe("west");
+
+    for (const banner of [verda!, codex!]) {
+      expect(banner.y - banner.height / 2).toBeGreaterThanOrEqual(2.5);
+      expect(banner.y + banner.height / 2).toBeLessThan(HOUSE_BOUNDS.ceilingY);
+      const walkable = resolveCircleColliders(banner.x, banner.z, 0.38, HOUSE_COLLIDERS);
+      expect(walkable).toEqual({ x: banner.x, z: banner.z });
+    }
   });
 });
 

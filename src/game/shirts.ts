@@ -268,7 +268,7 @@ function drawCottonFabricBase(
   ctx.setLineDash([]);
 }
 
-function drawVerdaEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
+export function drawVerdaEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
   ctx.save();
   ctx.translate(cx, cy);
 
@@ -307,7 +307,7 @@ function drawVerdaEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number, 
   ctx.restore();
 }
 
-function drawOpenAIRosette(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerRadius: number) {
+export function drawOpenAIRosette(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerRadius: number) {
   ctx.save();
   ctx.translate(cx, cy);
 

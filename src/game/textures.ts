@@ -1,5 +1,7 @@
 import * as THREE from "three";
+import type { RoomBannerSpec } from "../../shared/houseLayout";
 import type { StickyColor, TaskNote } from "../../shared/types";
+import { drawOpenAIRosette, drawVerdaEmblem } from "./shirts";
 
 export const STICKY_HEX: Record<StickyColor, { bg: string; fold: string; ink: string }> = {
   yellow: { bg: "#fce67a", fold: "#e5c84a", ink: "#2a2310" },
@@ -398,6 +400,103 @@ export function createNameplateTexture(
   ctx.fillText(`${role.slice(0, 20)} · ${statusText}`, 58, 80);
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createRoomBannerTexture(banner: RoomBannerSpec): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 192;
+  const ctx = canvas.getContext("2d")!;
+
+  const isVerda = banner.id === "verda";
+  const bgGrad = ctx.createLinearGradient(0, 0, 1024, 0);
+  if (isVerda) {
+    bgGrad.addColorStop(0, "#0b2e1f");
+    bgGrad.addColorStop(0.55, "#15593c");
+    bgGrad.addColorStop(1, "#0d3625");
+  } else {
+    bgGrad.addColorStop(0, "#101520");
+    bgGrad.addColorStop(0.55, "#1a2336");
+    bgGrad.addColorStop(1, "#121826");
+  }
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, 1024, 192);
+
+  // Soft accent radial glow behind the emblem
+  ctx.save();
+  ctx.globalAlpha = 0.24;
+  const glow = ctx.createRadialGradient(102, 96, 10, 102, 96, 190);
+  glow.addColorStop(0, banner.accentColor);
+  glow.addColorStop(1, "rgba(15, 22, 33, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 320, 192);
+  ctx.restore();
+
+  // Subtle architectural dot grid
+  ctx.fillStyle = "rgba(248, 244, 236, 0.05)";
+  for (let y = 26; y < 176; y += 24) {
+    for (let x = 24; x < 1004; x += 28) {
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+
+  // Top & bottom accent bars
+  if (isVerda) {
+    ctx.fillStyle = banner.accentColor;
+  } else {
+    const barGrad = ctx.createLinearGradient(0, 0, 1024, 0);
+    barGrad.addColorStop(0, "#60a5fa");
+    barGrad.addColorStop(1, "#a78bfa");
+    ctx.fillStyle = barGrad;
+  }
+  ctx.fillRect(0, 0, 1024, 8);
+  ctx.save();
+  ctx.globalAlpha = 0.72;
+  ctx.fillRect(0, 187, 1024, 5);
+  ctx.restore();
+
+  // Brand emblem matching employee T-shirts
+  if (isVerda) {
+    drawVerdaEmblem(ctx, 102, 96, 114);
+  } else {
+    drawOpenAIRosette(ctx, 102, 96, 60);
+  }
+
+  // Primary room title
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 68px 'Plus Jakarta Sans', system-ui, sans-serif";
+  ctx.fillText(banner.title, 192, 104);
+
+  // Subtitle
+  ctx.fillStyle = isVerda ? "#7bffbc" : "#93c5fd";
+  ctx.font = "600 23px 'IBM Plex Mono', ui-monospace, monospace";
+  ctx.fillText(banner.subtitle, 194, 148);
+
+  // Right wing pill (measured so dot + label stay optically centered)
+  ctx.font = "600 22px 'IBM Plex Mono', ui-monospace, monospace";
+  const pillTextW = ctx.measureText(banner.wingLabel).width;
+  const pillW = Math.ceil(pillTextW + 70);
+  const pillX = 992 - pillW;
+  ctx.fillStyle = isVerda ? "rgba(6, 36, 23, 0.78)" : "rgba(12, 18, 30, 0.78)";
+  ctx.beginPath();
+  ctx.roundRect(pillX, 66, pillW, 60, 30);
+  ctx.fill();
+  ctx.strokeStyle = banner.accentColor;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = banner.accentColor;
+  ctx.beginPath();
+  ctx.arc(pillX + 28, 96, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#eef4fb";
+  ctx.fillText(banner.wingLabel, pillX + 48, 104);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 8;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { BOARD_POSITION, DESK_SLOTS, HOUSE_BOUNDS } from "../../shared/houseLayout";
+import { BOARD_POSITION, DESK_SLOTS, HOUSE_BOUNDS, ROOM_BANNERS } from "../../shared/houseLayout";
 import {
   createKanbanBoardTexture,
   createMonitorTexture,
   createOakFloorTexture,
   createPlasterWallTexture,
+  createRoomBannerTexture,
   createRugTexture,
 } from "./textures";
 
@@ -260,6 +261,59 @@ export function buildHouseScene(scene: THREE.Scene): BuiltHouse {
     // Doorway transom beams
     addBox(0.14, 0.4, 3.0, px, H - 0.2, -3.5, steelMat);
     addBox(0.14, 0.4, 3.0, px, H - 0.2, 2.9, steelMat);
+  }
+
+  // Room Banners facing each other across the central hall (Verda Room & Codex Room)
+  for (const banner of ROOM_BANNERS) {
+    const frameDepth = 0.08;
+    addBox(frameDepth, banner.height, banner.width, banner.x, banner.y, banner.z, steelMat);
+
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: banner.accentColor,
+      emissive: banner.accentColor,
+      emissiveIntensity: 0.75,
+      roughness: 0.25,
+      metalness: 0.2,
+    });
+    const topEdgeY = banner.y + banner.height / 2;
+    const bottomEdgeY = banner.y - banner.height / 2;
+    addBox(frameDepth + 0.012, 0.022, banner.width + 0.02, banner.x, topEdgeY + 0.008, banner.z, accentMat, false);
+    addBox(frameDepth + 0.012, 0.018, banner.width + 0.02, banner.x, bottomEdgeY - 0.006, banner.z, accentMat, false);
+
+    // Brass suspension rods anchored into the doorway transom beam
+    const transomBottomY = H - 0.4;
+    const rodLen = Math.max(0.08, transomBottomY - topEdgeY + 0.04);
+    for (const zOff of [-banner.width * 0.36, banner.width * 0.36]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, rodLen, 8), brassMat);
+      rod.position.set(banner.x, topEdgeY + rodLen / 2 - 0.01, banner.z + zOff);
+      scene.add(rod);
+
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.02, 10), brassMat);
+      collar.position.set(banner.x, topEdgeY + 0.022, banner.z + zOff);
+      scene.add(collar);
+    }
+
+    const bannerTex = createRoomBannerTexture(banner);
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: bannerTex,
+      emissiveMap: bannerTex,
+      emissive: "#ffffff",
+      emissiveIntensity: 0.45,
+      roughness: 0.35,
+      metalness: 0.06,
+    });
+    const faceGeo = new THREE.PlaneGeometry(banner.width - 0.1, banner.height - 0.08);
+
+    // East-facing (+X) and West-facing (-X) banner faces so both hall and room sides read left-to-right
+    const eastFace = new THREE.Mesh(faceGeo, faceMat);
+    eastFace.position.set(banner.x + frameDepth / 2 + 0.003, banner.y, banner.z);
+    eastFace.rotation.y = Math.PI / 2;
+    scene.add(eastFace);
+
+    const westFace = new THREE.Mesh(faceGeo, faceMat);
+    westFace.position.set(banner.x - frameDepth / 2 - 0.003, banner.y, banner.z);
+    westFace.rotation.y = -Math.PI / 2;
+    scene.add(westFace);
   }
 
   // 6. Central Kanban Board Feature Wall + 3D Whiteboard

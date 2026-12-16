@@ -37,6 +37,20 @@ export const CEO_SPAWN: { x: number; z: number; yaw: number } = {
 
 export const FRONT_DOOR_SPAWN: Vec2 = { x: 0, z: 7.4 };
 
+export interface RoomBannerSpec {
+  id: "verda" | "codex";
+  title: string;
+  subtitle: string;
+  wingLabel: string;
+  accentColor: string;
+  x: number;
+  y: number;
+  z: number;
+  width: number;
+  height: number;
+  hallFacing: "east" | "west";
+}
+
 export const BOARD_POSITION = {
   x: 0,
   y: 1.75,
@@ -44,6 +58,35 @@ export const BOARD_POSITION = {
   width: 4.8,
   height: 2.1,
 } as const;
+
+export const ROOM_BANNERS: readonly RoomBannerSpec[] = [
+  {
+    id: "verda",
+    title: "VERDA ROOM",
+    subtitle: "VERDA INFERENCE",
+    wingLabel: "WEST WING",
+    accentColor: "#5ef7a8",
+    x: -5.2,
+    y: 3.07,
+    z: -3.5,
+    width: 2.56,
+    height: 0.54,
+    hallFacing: "east",
+  },
+  {
+    id: "codex",
+    title: "CODEX ROOM",
+    subtitle: ">_ OPENAI CODEX",
+    wingLabel: "EAST WING",
+    accentColor: "#60a5fa",
+    x: 5.2,
+    y: 3.07,
+    z: -3.5,
+    width: 2.56,
+    height: 0.54,
+    hallFacing: "west",
+  },
+];
 
 export const BOARD_STAND_POINTS: Vec2[] = [
   { x: -1.4, z: -1.6 },
