@@ -67,7 +67,7 @@ describe("3D physics & A* navigation", () => {
 
 describe("ProviderConfigStore", () => {
   it("resolves auto fallback chain across Eve, Verda, OpenAI, and Demo", () => {
-    const store = new ProviderConfigStore({});
+    const store = new ProviderConfigStore({}, { detectCodexCli: false });
     expect(store.resolveProvider("auto")).toBe("demo");
 
     store.update({ openaiApiKey: "sk-test" });
@@ -82,12 +82,31 @@ describe("ProviderConfigStore", () => {
     expect(store.resolveProvider("auto")).toBe("eve");
     expect(store.resolveProvider("verda")).toBe("verda");
   });
+
+  it("parses Verda .env snippet without leaking Verda key into OpenAI API config", () => {
+    const store = new ProviderConfigStore(
+      {
+        VERDA_INFERENCE_BASE_URL: "https://inference.verda.com",
+        VERDA_INFERENCE_API_KEY: "dc_example_key",
+        OPENAI_BASE_URL: "https://inference.verda.com/v1",
+        OPENAI_API_KEY: "dc_example_key",
+        ANTHROPIC_MODEL: "kimi-k3-1-pro",
+      },
+      { detectCodexCli: false }
+    );
+    const pub = store.getPublic();
+    expect(pub.verdaConfigured).toBe(true);
+    expect(pub.verdaBaseUrl).toBe("https://inference.verda.com/v1");
+    expect(pub.verdaModel).toBe("kimi-k3-1-pro");
+    expect(pub.openaiConfigured).toBe(false);
+    expect(store.listModels().map((m) => m.label)).toEqual(["Kimi K3.1 Pro", "ChatGPT"]);
+  });
 });
 
 describe("HouseEngine agent workflow", () => {
   it("triages an unassigned post-it, delegates, writes a workspace artifact, and completes it", async () => {
     const ws = makeTempWorkspace();
-    const config = new ProviderConfigStore({});
+    const config = new ProviderConfigStore({}, { detectCodexCli: false });
     const engine = new HouseEngine(config, ws, { stepDelayMs: 0, seedInitialWorld: true });
 
     const task = engine.createTask({
@@ -115,7 +134,7 @@ describe("HouseEngine agent workflow", () => {
 
   it("escalates an unclear strategic task up the management chain to the CEO and completes after resolution", async () => {
     const ws = makeTempWorkspace();
-    const config = new ProviderConfigStore({});
+    const config = new ProviderConfigStore({}, { detectCodexCli: false });
     const engine = new HouseEngine(config, ws, { stepDelayMs: 0, seedInitialWorld: true });
 
     const task = engine.createTask({
@@ -156,7 +175,7 @@ describe("HouseEngine agent workflow", () => {
 
   it("hires a new employee and broadcasts a house-wide CEO shout to all employees", async () => {
     const ws = makeTempWorkspace();
-    const config = new ProviderConfigStore({});
+    const config = new ProviderConfigStore({}, { detectCodexCli: false });
     let shoutFired = false;
     const engine = new HouseEngine(config, ws, {
       stepDelayMs: 0,
@@ -186,6 +205,31 @@ describe("HouseEngine agent workflow", () => {
 
     expect(shoutFired).toBe(true);
     expect(res.replies.length).toBe(5); // 4 initial + Jordan
+
+    engine.dispose();
+  });
+
+  it("adds and removes models on the Model Table and reassigns affected employees", () => {
+    const ws = makeTempWorkspace();
+    const config = new ProviderConfigStore({}, { detectCodexCli: false });
+    const engine = new HouseEngine(config, ws, { stepDelayMs: 0, seedInitialWorld: true });
+
+    expect(engine.getSnapshot().models.map((m) => m.id)).toEqual(["model_kimi", "model_chatgpt"]);
+
+    const added = engine.addModelToTable({
+      label: "DeepSeek V4.1 Flash",
+      provider: "verda",
+      modelId: "deepseek-4-1-flash-1017",
+      accentColor: "#e8a848",
+    });
+    expect(engine.getSnapshot().models.length).toBe(3);
+
+    // Removing model_kimi reassigns Maya (who started on model_kimi) to model_chatgpt
+    expect(engine.removeModelFromTable("model_kimi")).toBe(true);
+    const snap = engine.getSnapshot();
+    expect(snap.models.some((m) => m.id === "model_kimi")).toBe(false);
+    expect(snap.employees.find((e) => e.id === "maya")?.modelEntryId).toBe("model_chatgpt");
+    expect(snap.models.some((m) => m.id === added.id)).toBe(true);
 
     engine.dispose();
   });

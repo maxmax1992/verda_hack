@@ -1,23 +1,23 @@
 import { useState, type FormEvent } from "react";
 import { UserPlus, X } from "lucide-react";
-import type { Employee, ProviderId } from "../../shared/types";
+import type { ActiveModel, Employee } from "../../shared/types";
 import { api } from "../lib/api";
 
 interface TeamModalProps {
   employees: Employee[];
+  models: ActiveModel[];
   onClose: () => void;
   onInspectEmployee: (employeeId: string) => void;
 }
 
-export function TeamModal({ employees, onClose, onInspectEmployee }: TeamModalProps) {
+export function TeamModal({ employees, models, onClose, onInspectEmployee }: TeamModalProps) {
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [department, setDepartment] = useState<Employee["department"]>("engineering");
   const [specialty, setSpecialty] = useState("");
   const [managerId, setManagerId] = useState("maya");
   const [isManager, setIsManager] = useState(false);
-  const [provider, setProvider] = useState<ProviderId>("auto");
-  const [model, setModel] = useState("");
+  const [modelEntryId, setModelEntryId] = useState<string>(models[0]?.id ?? "");
   const [hiring, setHiring] = useState(false);
 
   async function handleHire(e: FormEvent) {
@@ -25,6 +25,7 @@ export function TeamModal({ employees, onClose, onInspectEmployee }: TeamModalPr
     if (!name.trim() || !role.trim() || hiring) return;
     setHiring(true);
     try {
+      const picked = models.find((m) => m.id === modelEntryId);
       await api.hireEmployee({
         name: name.trim(),
         role: role.trim(),
@@ -32,13 +33,13 @@ export function TeamModal({ employees, onClose, onInspectEmployee }: TeamModalPr
         specialty: specialty.trim(),
         managerId,
         isManager,
-        provider,
-        model: model.trim() || undefined,
+        modelEntryId: picked?.id,
+        provider: picked?.provider ?? "auto",
+        model: picked?.modelId,
       });
       setName("");
       setRole("");
       setSpecialty("");
-      setModel("");
     } finally {
       setHiring(false);
     }
@@ -65,7 +66,9 @@ export function TeamModal({ employees, onClose, onInspectEmployee }: TeamModalPr
               </div>
             </div>
           </div>
-          <span className="provider-pill">{emp.provider}</span>
+          <span className="provider-pill">
+            {models.find((m) => m.id === emp.modelEntryId)?.label ?? emp.provider}
+          </span>
         </div>
         {renderTree(emp.id, depth + 1)}
       </div>
@@ -169,30 +172,20 @@ export function TeamModal({ employees, onClose, onInspectEmployee }: TeamModalPr
                 />
               </div>
 
-              <div className="grid-2">
-                <div className="field">
-                  <label>Provider</label>
-                  <select
-                    className="select"
-                    value={provider}
-                    onChange={(e) => setProvider(e.target.value as ProviderId)}
-                  >
-                    <option value="auto">Auto</option>
-                    <option value="verda">Verda Inference</option>
-                    <option value="openai">OpenAI / Codex</option>
-                    <option value="eve">Vercel Eve</option>
-                    <option value="demo">Demo Simulator</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label>Model (optional)</label>
-                  <input
-                    className="input"
-                    placeholder="e.g. kimi-k3-1-pro"
-                    value={model}
-                    onChange={(e) => setModel(e.target.value)}
-                  />
-                </div>
+              <div className="field">
+                <label>Active Model (from Model Table)</label>
+                <select
+                  className="select"
+                  value={modelEntryId}
+                  onChange={(e) => setModelEntryId(e.target.value)}
+                >
+                  {models.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label} ({m.provider} · {m.modelId})
+                    </option>
+                  ))}
+                  {models.length === 0 && <option value="">Auto</option>}
+                </select>
               </div>
 
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>

@@ -3,11 +3,12 @@ import type { Employee, ShoutEvent, WorldSnapshot } from "../../shared/types";
 import { ShoutEffects } from "./effects";
 import { buildHouseScene, type BuiltHouse } from "./houseBuilder";
 import { Kanban3D } from "./kanban3d";
+import { ModelTable3D } from "./modelTable3d";
 import { NpcManager } from "./npcManager";
 import { PlayerController, type CameraMode } from "./playerController";
 
 export interface TargetPrompt {
-  kind: "board" | "employee";
+  kind: "board" | "employee" | "model_table";
   label: string;
   employeeId?: string;
   taskId?: string;
@@ -29,6 +30,7 @@ export class FounderHouseWorld {
   private house: BuiltHouse;
   private player: PlayerController;
   private kanban: Kanban3D;
+  private modelTable: ModelTable3D;
   private npcs: NpcManager;
   private effects: ShoutEffects;
   private raycaster = new THREE.Raycaster();
@@ -63,6 +65,7 @@ export class FounderHouseWorld {
     this.house = buildHouseScene(this.scene);
     this.player = new PlayerController(this.camera, this.renderer.domElement, this.scene);
     this.kanban = new Kanban3D(this.scene);
+    this.modelTable = new ModelTable3D(this.scene);
     this.npcs = new NpcManager(this.scene, this.house.monitorScreens);
     this.effects = new ShoutEffects(this.scene);
 
@@ -110,7 +113,8 @@ export class FounderHouseWorld {
   syncSnapshot(snapshot: WorldSnapshot) {
     this.latestSnapshot = snapshot;
     this.kanban.sync(snapshot.tasks, snapshot.employees);
-    this.npcs.sync(snapshot.employees);
+    this.modelTable.sync(snapshot.models);
+    this.npcs.sync(snapshot.employees, snapshot.providers, snapshot.models);
   }
 
   triggerShoutEffect(shout: ShoutEvent) {
@@ -124,6 +128,7 @@ export class FounderHouseWorld {
     const candidates: THREE.Object3D[] = [
       ...this.house.interactables,
       ...this.kanban.getInteractableMeshes(),
+      ...this.modelTable.getInteractableMeshes(),
       ...this.npcs.getInteractableMeshes(),
     ];
 
@@ -135,10 +140,13 @@ export class FounderHouseWorld {
         | { kind: "board"; label: string; taskId?: string }
         | { kind: "employee"; employeeId: string; label: string }
         | { kind: "desk"; deskIndex: number; label: string }
+        | { kind: "model_table"; label: string }
         | undefined;
 
       if (data?.kind === "board") {
         prompt = { kind: "board", label: data.label, taskId: data.taskId };
+      } else if (data?.kind === "model_table") {
+        prompt = { kind: "model_table", label: data.label };
       } else if (data?.kind === "employee") {
         prompt = { kind: "employee", employeeId: data.employeeId, label: data.label };
       } else if (data?.kind === "desk" && this.latestSnapshot) {
@@ -170,6 +178,7 @@ export class FounderHouseWorld {
     const ceoPos = { x: this.player.position.x, z: this.player.position.z };
 
     this.kanban.update(dt, elapsed);
+    this.modelTable.update(elapsed);
     this.npcs.update(dt, elapsed, ceoPos);
     this.effects.update(dt);
     this.detectCrosshairTarget();
@@ -197,6 +206,7 @@ export class FounderHouseWorld {
     this.renderer.domElement.removeEventListener("contextmenu", this.preventContext);
     this.player.dispose();
     this.kanban.dispose();
+    this.modelTable.dispose();
     this.npcs.dispose();
     this.effects.dispose();
     this.renderer.dispose();

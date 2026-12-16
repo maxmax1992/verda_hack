@@ -26,8 +26,9 @@ bun run start
 - `WASD` / arrow keys: walk (`Shift` to sprint, `Space` to hop)
 - Drag mouse or double-click canvas: look around (`Esc` releases pointer lock)
 - `V`: toggle first-person (FPS) and third-person CEO camera
-- `E`: interact with the Kanban whiteboard, an employee, or their desk monitor
+- `E`: interact with the Kanban whiteboard, the Model Strategy Table (conference table or CEO desk), an employee, or their desk monitor
 - `B`: open the Kanban Post-it board
+- `M`: open the Model Strategy Table (add or remove active models, default Kimi K3.1 Pro + ChatGPT)
 - `T`: open the org chart and hire new employees
 - `X`: open the CEO escalation queue
 - `K`: configure Verda, OpenAI / Codex, and Eve API keys
@@ -36,12 +37,13 @@ bun run start
 
 ## Agent providers
 
-You can set keys in `.env` or paste them at runtime inside the app (`K`). Runtime keys stay in backend memory and are never written to git.
+You can set keys in `.env` or paste them at runtime inside the app (`K`). Runtime keys stay in backend memory and are never written to git. Walk up to the **Model Table** (conference table in the East wing or CEO desk) and press `E` (or `M`) to add or remove active models.
 
-1. **Verda Inference** (`https://inference.verda.com/v1`, `VERDA_INFERENCE_API_KEY`): OpenAI-compatible endpoint for models such as `deepseek-4-1-flash-1017`, `kimi-k3-1-pro`, and `glm-5-4`.
-2. **OpenAI / Codex** (`https://api.openai.com/v1`, `OPENAI_API_KEY`): supports models such as `gpt-4o-mini`, `gpt-4o`, and `gpt-5-codex`. Adding an OpenAI key also enables Whisper voice transcription (`/api/audio/transcribe`) and TTS replies (`/api/audio/tts`). Without it, the browser falls back to Web Speech API.
-3. **Vercel Eve** (`EVE_BASE_URL`): connects each employee to a durable Eve session (`POST /eve/v1/session` and `GET /eve/v1/session/:id/stream` with `continuationToken`). A starter Eve project lives in `eve-agent/`.
-4. **Demo mode**: runs locally with zero API keys so you can test the 3D office, A* NPC pathfinding, peer talks, management escalations, and generated files in `workspace/` immediately.
+1. **Kimi K3.1 Pro via Verda Inference** (`VERDA_INFERENCE_BASE_URL=https://inference.verda.com`, `VERDA_INFERENCE_API_KEY`): works directly with Verda's copy-paste `.env` snippet. Automatically omits custom `temperature` for Kimi reasoning models and surfaces `reasoning_content`.
+2. **ChatGPT via local Codex CLI**: automatically detects `codex` in `PATH` and runs `codex exec` using your local ChatGPT login (`codex login status`), without colliding with Verda's `OPENAI_*` `.env` variables.
+3. **OpenAI API** (`CHATGPT_API_KEY` or `OPENAI_API_KEY`): optional direct API key for `gpt-4o`, Whisper voice transcription (`/api/audio/transcribe`), and TTS replies (`/api/audio/tts`). Without it, the browser falls back to Web Speech API.
+4. **Vercel Eve** (`EVE_BASE_URL`): connects each employee to a durable Eve session (`POST /eve/v1/session` and `GET /eve/v1/session/:id/stream` with `continuationToken`). The `eve-agent/` starter includes both a Verda Kimi provider and a custom ChatGPT Codex CLI provider (`eve-agent/agent/providers/codexProvider.ts`).
+5. **Demo mode**: runs locally with zero API keys so you can test the 3D office immediately.
 
 ## Project layout
 

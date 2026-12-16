@@ -7,6 +7,7 @@ import {
   LOUNGE_WAYPOINTS,
 } from "../shared/houseLayout";
 import type {
+  ActiveModel,
   AgentLogEntry,
   CommEvent,
   Employee,
@@ -47,6 +48,7 @@ export interface HireEmployeeInput {
   isManager?: boolean;
   provider?: ProviderId;
   model?: string;
+  modelEntryId?: string;
   avatarColor?: string;
 }
 
@@ -116,10 +118,45 @@ export class HouseEngine {
       tasks: Array.from(this.tasks.values()).sort((a, b) => a.createdAt - b.createdAt),
       escalations: Array.from(this.escalations.values()).sort((a, b) => b.createdAt - a.createdAt),
       comms: this.comms.slice(-40),
+      models: this.configStore.listModels(),
       providers: this.configStore.getPublic(),
       lastShout: this.lastShout,
       serverTime: Date.now(),
     };
+  }
+
+  addModelToTable(input: Omit<ActiveModel, "id"> & { id?: string }): ActiveModel {
+    const added = this.configStore.addModel(input);
+    this.emitToast("success", `Added ${added.label} (${added.modelId}) to the Model Table`);
+    this.emitSnapshot();
+    return added;
+  }
+
+  removeModelFromTable(modelId: string): boolean {
+    const target = this.configStore.getModel(modelId);
+    const ok = this.configStore.removeModel(modelId);
+    if (!ok) return false;
+
+    const remaining = this.configStore.listModels();
+    const fallback = remaining[0];
+    for (const emp of this.employees.values()) {
+      if (emp.modelEntryId === modelId) {
+        emp.modelEntryId = fallback?.id;
+        emp.provider = fallback ? fallback.provider : "auto";
+        emp.model = fallback ? fallback.modelId : undefined;
+        this.addLog(
+          emp,
+          "action",
+          fallback
+            ? `Switched model to ${fallback.label} after ${target?.label ?? modelId} was removed from the table.`
+            : `Model ${target?.label ?? modelId} removed from table; falling back to auto.`
+        );
+      }
+    }
+
+    this.emitToast("info", `Removed ${target?.label ?? modelId} from the Model Table`);
+    this.emitSnapshot();
+    return true;
   }
 
   private emitSnapshot() {
@@ -215,7 +252,9 @@ export class HouseEngine {
         specialty: "Technical strategy, triage, architecture reviews, managing Alex and Devon.",
         managerId: "ceo",
         isManager: true,
-        provider: "auto",
+        provider: "verda",
+        model: "kimi-k3-1-pro",
+        modelEntryId: "model_kimi",
         avatarColor: "#2f6f6d",
         hairColor: "#1d1a1a",
         skinTone: "#f0c9a8",
@@ -229,7 +268,9 @@ export class HouseEngine {
         specialty: "React, 3D UI, design systems, interactive prototypes, landing pages.",
         managerId: "maya",
         isManager: false,
-        provider: "auto",
+        provider: "codex",
+        model: "default",
+        modelEntryId: "model_chatgpt",
         avatarColor: "#c85a32",
         hairColor: "#3b2619",
         skinTone: "#d9a57e",
@@ -243,7 +284,9 @@ export class HouseEngine {
         specialty: "APIs, real-time WebSockets, auth, billing pipelines, infrastructure.",
         managerId: "maya",
         isManager: false,
-        provider: "auto",
+        provider: "verda",
+        model: "kimi-k3-1-pro",
+        modelEntryId: "model_kimi",
         avatarColor: "#3e5c9a",
         hairColor: "#1f1d24",
         skinTone: "#f2cfb3",
@@ -257,7 +300,9 @@ export class HouseEngine {
         specialty: "Product specs, pricing, positioning, launch strategy, user research.",
         managerId: "ceo",
         isManager: true,
-        provider: "auto",
+        provider: "codex",
+        model: "default",
+        modelEntryId: "model_chatgpt",
         avatarColor: "#8b4a6c",
         hairColor: "#1c1817",
         skinTone: "#b97f56",
@@ -347,6 +392,7 @@ export class HouseEngine {
         ? input.managerId
         : "ceo";
 
+    const selectedModel = this.configStore.getModel(input.modelEntryId) ?? this.configStore.listModels()[0];
     const emp: Employee = {
       id,
       name: input.name.trim(),
@@ -355,8 +401,9 @@ export class HouseEngine {
       specialty: input.specialty?.trim() || `${input.role} execution and collaboration.`,
       managerId,
       isManager: Boolean(input.isManager),
-      provider: input.provider ?? "auto",
-      model: input.model?.trim() || undefined,
+      provider: input.provider && input.provider !== "auto" ? input.provider : selectedModel?.provider ?? "auto",
+      model: input.model?.trim() || selectedModel?.modelId || undefined,
+      modelEntryId: input.modelEntryId ?? selectedModel?.id,
       avatarColor: input.avatarColor || AVATAR_PALETTE[idx % AVATAR_PALETTE.length],
       hairColor: HAIR_PALETTE[idx % HAIR_PALETTE.length],
       skinTone: SKIN_PALETTE[idx % SKIN_PALETTE.length],
@@ -402,13 +449,23 @@ export class HouseEngine {
 
   updateEmployee(
     employeeId: string,
-    patch: Partial<Pick<Employee, "provider" | "model" | "managerId" | "isManager" | "specialty">> & {
+    patch: Partial<Pick<Employee, "provider" | "model" | "modelEntryId" | "managerId" | "isManager" | "specialty">> & {
       paused?: boolean;
     }
   ): Employee | null {
     const emp = this.employees.get(employeeId);
     if (!emp) return null;
 
+    if (patch.modelEntryId !== undefined) {
+      const entry = this.configStore.getModel(patch.modelEntryId);
+      if (entry) {
+        emp.modelEntryId = entry.id;
+        emp.provider = entry.provider;
+        emp.model = entry.modelId;
+      } else if (!patch.modelEntryId) {
+        emp.modelEntryId = undefined;
+      }
+    }
     if (patch.provider) emp.provider = patch.provider;
     if (patch.model !== undefined) emp.model = patch.model?.trim() || undefined;
     if (patch.managerId && patch.managerId !== emp.id && (patch.managerId === "ceo" || this.employees.has(patch.managerId))) {

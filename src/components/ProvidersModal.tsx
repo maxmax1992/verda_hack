@@ -13,6 +13,7 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
   const [verdaApiKey, setVerdaApiKey] = useState("");
   const [verdaBaseUrl, setVerdaBaseUrl] = useState(config.verdaBaseUrl);
   const [verdaModel, setVerdaModel] = useState(config.verdaModel);
+  const [codexModel, setCodexModel] = useState(config.codexModel);
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [openaiBaseUrl, setOpenaiBaseUrl] = useState(config.openaiBaseUrl);
   const [openaiModel, setOpenaiModel] = useState(config.openaiModel);
@@ -32,6 +33,7 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
         ...(verdaApiKey.trim() ? { verdaApiKey: verdaApiKey.trim() } : {}),
         verdaBaseUrl,
         verdaModel,
+        codexModel,
         ...(openaiApiKey.trim() ? { openaiApiKey: openaiApiKey.trim() } : {}),
         openaiBaseUrl,
         openaiModel,
@@ -47,7 +49,7 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
     }
   }
 
-  async function handleTest(provider: "verda" | "openai" | "eve") {
+  async function handleTest(provider: "verda" | "codex" | "openai" | "eve") {
     setTestResults((p) => ({ ...p, [provider]: { ok: true, message: "Testing..." } }));
     try {
       const res = await api.testProvider(provider);
@@ -91,9 +93,10 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
                 value={defaultProvider}
                 onChange={(e) => setDefaultProvider(e.target.value as ProviderId)}
               >
-                <option value="auto">Auto (Eve → Verda → OpenAI/Codex → Local Demo)</option>
-                <option value="verda">Verda Inference</option>
-                <option value="openai">OpenAI / Codex</option>
+                <option value="auto">Auto (Eve → Verda Kimi → ChatGPT Codex → OpenAI API → Demo)</option>
+                <option value="verda">Verda Inference (Kimi K3.1 Pro)</option>
+                <option value="codex">ChatGPT (Local Codex CLI)</option>
+                <option value="openai">OpenAI / ChatGPT API</option>
                 <option value="eve">Vercel Eve Agent Runtime</option>
                 <option value="demo">Local Zero-Key Demo Simulator</option>
               </select>
@@ -156,10 +159,41 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
             )}
           </div>
 
-          {/* 2. OpenAI / Codex + Audio */}
+          {/* 2. ChatGPT via Local Codex CLI */}
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong>2. OpenAI / Codex (+ Whisper Voice & TTS)</strong>
+              <strong>2. ChatGPT via Codex CLI (ChatGPT Login)</strong>
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <span className={`provider-pill ${config.codexAvailable ? "" : "demo"}`}>
+                  {config.codexAvailable ? "CLI READY" : "NOT FOUND"}
+                </span>
+                <button type="button" className="btn sm" onClick={() => void handleTest("codex")}>
+                  <Plug size={13} /> Test
+                </button>
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Codex Model (leave "default" to use your ChatGPT account default)</label>
+              <input
+                className="input"
+                value={codexModel}
+                onChange={(e) => setCodexModel(e.target.value)}
+                placeholder="default"
+              />
+            </div>
+            {testResults.codex && (
+              <div style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 6 }}>
+                {testResults.codex.ok ? <CheckCircle2 size={14} color="#3fb594" /> : <XCircle size={14} color="#e06b57" />}
+                {testResults.codex.message}
+              </div>
+            )}
+          </div>
+
+          {/* 3. OpenAI API (+ Audio) */}
+          <div className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong>3. OpenAI API Key (Optional · Whisper Voice & TTS)</strong>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <span className={`provider-pill ${config.openaiConfigured ? "" : "demo"}`}>
                   {config.openaiConfigured ? "KEY SET" : "NOT SET"}
@@ -212,10 +246,10 @@ export function ProvidersModal({ config, onClose }: ProvidersModalProps) {
             )}
           </div>
 
-          {/* 3. Vercel Eve Agent */}
+          {/* 4. Vercel Eve Agent */}
           <div className="card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <strong>3. Vercel Eve Agent Provider (Durable Sessions)</strong>
+              <strong>4. Vercel Eve Agent (Verda Kimi + Codex Provider)</strong>
               <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                 <span className={`provider-pill ${config.eveConfigured ? "" : "demo"}`}>
                   {config.eveConfigured ? "CONFIGURED" : "OPTIONAL"}
