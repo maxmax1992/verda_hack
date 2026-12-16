@@ -1,7 +1,13 @@
 import * as THREE from "three";
 import { DESK_SLOTS, HOUSE_COLLIDERS } from "../../shared/houseLayout";
-import type { Employee, Vec2 } from "../../shared/types";
+import type { ActiveModel, Employee, ProviderConfigPublic, Vec2 } from "../../shared/types";
 import { NavGrid, resolveCircleColliders } from "./physics";
+import {
+  getShirtStyleKey,
+  resolveEmployeeShirtStyle,
+  ShirtMaterialCache,
+  type ShirtStyle,
+} from "./shirts";
 import {
   createMonitorTexture,
   createNameplateTexture,
@@ -15,8 +21,12 @@ interface NpcVisual {
   hitMesh: THREE.Mesh;
   leftLeg: THREE.Mesh;
   rightLeg: THREE.Mesh;
-  leftArm: THREE.Mesh;
-  rightArm: THREE.Mesh;
+  leftArm: THREE.Group;
+  rightArm: THREE.Group;
+  torso: THREE.Mesh;
+  sleeveMeshes: THREE.Mesh[];
+  collarMeshes: THREE.Mesh[];
+  shirtSig: string;
   head: THREE.Mesh;
   nameSprite: THREE.Sprite;
   nameSig: string;
@@ -67,6 +77,7 @@ export class NpcManager {
   private activeMonitorTextures = new Map<string, THREE.CanvasTexture>();
   private idleMonitorTex = createMonitorTexture(false);
   private monitorStates = new Map<number, string>();
+  private shirtMaterials = new ShirtMaterialCache();
 
   constructor(
     private scene: THREE.Scene,
@@ -95,7 +106,7 @@ export class NpcManager {
     return best;
   }
 
-  sync(employees: Employee[]) {
+  sync(employees: Employee[], providers?: ProviderConfigPublic, models?: ActiveModel[]) {
     const liveIds = new Set(employees.map((e) => e.id));
 
     for (const [id, npc] of this.npcs) {
@@ -110,9 +121,11 @@ export class NpcManager {
     for (const emp of employees) {
       let npc = this.npcs.get(emp.id);
       const targetKey = `${emp.targetPos.x.toFixed(2)},${emp.targetPos.z.toFixed(2)}`;
+      const shirtStyle = resolveEmployeeShirtStyle(emp, providers, models);
+      const shirtSig = getShirtStyleKey(shirtStyle);
 
       if (!npc) {
-        npc = this.createNpcVisual(emp);
+        npc = this.createNpcVisual(emp, shirtStyle);
         this.npcs.set(emp.id, npc);
         this.scene.add(npc.root);
       } else {
@@ -120,6 +133,10 @@ export class NpcManager {
         if (npc.lastTargetKey !== targetKey) {
           npc.lastTargetKey = targetKey;
           npc.path = this.nav.findPath(npc.pos, emp.targetPos);
+        }
+        if (npc.shirtSig !== shirtSig) {
+          this.applyShirtStyle(npc, shirtStyle);
+          npc.shirtSig = shirtSig;
         }
       }
 
@@ -190,12 +207,62 @@ export class NpcManager {
     }
   }
 
-  private createNpcVisual(emp: Employee): NpcVisual {
+  private applyShirtStyle(npc: NpcVisual, style: ShirtStyle) {
+    const set = this.shirtMaterials.get(style);
+    npc.torso.material = set.torsoMaterials;
+    for (const mesh of npc.sleeveMeshes) {
+      mesh.material = set.sleeveMaterial;
+    }
+    for (const mesh of npc.collarMeshes) {
+      mesh.material = set.collarMaterial;
+    }
+  }
+
+  private createShortSleeveArm(
+    sideX: number,
+    skinMat: THREE.Material,
+    sleeveMat: THREE.Material,
+    collarMat: THREE.Material,
+    sleeveMeshes: THREE.Mesh[],
+    collarMeshes: THREE.Mesh[]
+  ): THREE.Group {
+    const armGroup = new THREE.Group();
+    armGroup.position.set(sideX, 0.94, 0);
+
+    const bareArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.36, 6, 10), skinMat);
+    bareArm.castShadow = true;
+    armGroup.add(bareArm);
+
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.076, 0.083, 0.21, 14), sleeveMat);
+    sleeve.position.set(0, 0.13, 0);
+    sleeve.castShadow = true;
+    armGroup.add(sleeve);
+    sleeveMeshes.push(sleeve);
+
+    const shoulderCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.076, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      sleeveMat
+    );
+    shoulderCap.position.set(0, 0.232, 0);
+    shoulderCap.castShadow = true;
+    armGroup.add(shoulderCap);
+    sleeveMeshes.push(shoulderCap);
+
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.008, 6, 16), collarMat);
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.set(0, 0.028, 0);
+    armGroup.add(cuff);
+    collarMeshes.push(cuff);
+
+    return armGroup;
+  }
+
+  private createNpcVisual(emp: Employee, shirtStyle: ShirtStyle): NpcVisual {
     const root = new THREE.Group();
     const startPos = { ...emp.targetPos };
     root.position.set(startPos.x, 0, startPos.z);
 
-    const outfitMat = new THREE.MeshStandardMaterial({ color: emp.avatarColor, roughness: 0.62 });
+    const shirtSet = this.shirtMaterials.get(shirtStyle);
     const pantsMat = new THREE.MeshStandardMaterial({ color: "#2b323d", roughness: 0.82 });
     const skinMat = new THREE.MeshStandardMaterial({ color: emp.skinTone, roughness: 0.6 });
     const hairMat = new THREE.MeshStandardMaterial({ color: emp.hairColor, roughness: 0.78 });
@@ -222,29 +289,57 @@ export class NpcManager {
     rightLeg.castShadow = true;
     root.add(rightLeg);
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.54, 0.24), outfitMat);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.54, 0.24), shirtSet.torsoMaterials);
     torso.position.set(0, 0.96, 0);
     torso.castShadow = true;
     root.add(torso);
 
-    // Subtle brass badge for managers
+    const sleeveMeshes: THREE.Mesh[] = [];
+    const collarMeshes: THREE.Mesh[] = [];
+
+    // Neck & ribbed crewneck T-shirt collar
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.12, 12), skinMat);
+    neck.position.set(0, 1.28, 0);
+    neck.castShadow = true;
+    root.add(neck);
+
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.088, 0.022, 8, 20),
+      shirtSet.collarMaterial
+    );
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 1.238, -0.006);
+    root.add(collar);
+    collarMeshes.push(collar);
+
+    // Subtle brass lapel pin for managers (placed near upper shoulder so chest logo stays clear)
     if (emp.isManager) {
       const badge = new THREE.Mesh(
-        new THREE.BoxGeometry(0.07, 0.04, 0.02),
+        new THREE.BoxGeometry(0.055, 0.028, 0.015),
         new THREE.MeshStandardMaterial({ color: "#e6b84c", metalness: 0.85, roughness: 0.25 })
       );
-      badge.position.set(0.12, 1.09, -0.125);
+      badge.position.set(0.155, 1.175, -0.124);
       root.add(badge);
     }
 
-    const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.36, 6, 10), outfitMat);
-    leftArm.position.set(-0.29, 0.94, 0);
-    leftArm.castShadow = true;
+    const leftArm = this.createShortSleeveArm(
+      -0.29,
+      skinMat,
+      shirtSet.sleeveMaterial,
+      shirtSet.collarMaterial,
+      sleeveMeshes,
+      collarMeshes
+    );
     root.add(leftArm);
 
-    const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.36, 6, 10), outfitMat);
-    rightArm.position.set(0.29, 0.94, 0);
-    rightArm.castShadow = true;
+    const rightArm = this.createShortSleeveArm(
+      0.29,
+      skinMat,
+      shirtSet.sleeveMaterial,
+      shirtSet.collarMaterial,
+      sleeveMeshes,
+      collarMeshes
+    );
     root.add(rightArm);
 
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), skinMat);
@@ -316,6 +411,10 @@ export class NpcManager {
       rightLeg,
       leftArm,
       rightArm,
+      torso,
+      sleeveMeshes,
+      collarMeshes,
+      shirtSig: getShirtStyleKey(shirtStyle),
       head,
       nameSprite,
       nameSig: "",
@@ -462,5 +561,6 @@ export class NpcManager {
     this.idleMonitorTex.dispose();
     for (const t of this.activeMonitorTextures.values()) t.dispose();
     this.activeMonitorTextures.clear();
+    this.shirtMaterials.dispose();
   }
 }

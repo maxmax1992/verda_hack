@@ -114,7 +114,7 @@ export class FounderHouseWorld {
     this.latestSnapshot = snapshot;
     this.kanban.sync(snapshot.tasks, snapshot.employees);
     this.modelTable.sync(snapshot.models);
-    this.npcs.sync(snapshot.employees);
+    this.npcs.sync(snapshot.employees, snapshot.providers, snapshot.models);
   }
 
   triggerShoutEffect(shout: ShoutEvent) {
